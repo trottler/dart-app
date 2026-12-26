@@ -139,13 +139,13 @@ function play(id) {
     ? `<table class="ck"><thead><tr><th style="width:46px"></th>${m.players.map((p, i) => `<th class="${i === leg.cur ? 'cur' : ''}">${name(p)}${m.legs > 1 ? ` (${r.legsWon[i]})` : ''}</th>`).join('')}</tr></thead><tbody>
       ${TARGETS.map((t) => `<tr class="${leg.marks.every((x) => x[t] === 3) ? 'dead' : ''}"><th>${t === 25 ? 'Bull' : t}</th>${leg.marks.map((x, i) => `<td class="${i === leg.cur ? 'cur' : ''}">${markSvg(x[t])}</td>`).join('')}</tr>`).join('')}
       <tr class="pts"><th>${tr('Pts')}</th>${leg.score.map((x, i) => `<td class="${i === leg.cur ? 'cur' : ''}">${x}</td>`).join('')}</tr></tbody></table>`
-    : `${n > 1 ? `<div class="board ${n > 4 ? "many" : ""}" style="--c:${n > 4 ? 4 : n}">${m.players.map((p, i) => `<div class="${i === leg.cur ? 'cur' : ''}"><span><em>${name(p)}</em>${legs(i)}</span><strong>${leg.score[i]}</strong></div>`).join('')}</div>` : ''}
+    : `${n > 1 ? `<div class="board ${n > 4 ? 'many' : n === 4 ? 'four' : ''}" style="--c:${n > 4 ? 4 : n}">${m.players.map((p, i) => `<div class="${i === leg.cur ? 'cur' : ''}"><span><em>${name(p)}</em>${legs(i)}</span><strong>${leg.score[i]}</strong></div>`).join('')}</div>` : ''}
       <div class="now"><h2>${name(m.players[leg.cur])}</h2><strong>${leg.score[leg.cur]}</strong>${finishList(leg, m)}</div>`;
-  const heading = `${label(m)}${m.legs > 1 ? tr(', leg {n}, first to {m}', { n: r.legNumber, m: m.legs }) : ''}`;
+  const details = [m.game !== 'cricket' && !m.doubleOut ? tr('Straight out') : '', m.legs > 1 ? tr('leg {n}, first to {m}', { n: r.legNumber, m: m.legs }) : ''].filter(Boolean).join(', ');
   const input = setup().input;
   pins = pins.slice(0, leg.turn.length);
   return `<div class="play ${input === 'board' ? 'green brd' : ''} ${cricket ? 'cr' : ''}"><div class="green"><div class="wrap">
-    <div class="top"><button data-go="home" aria-label="${tr('Back to home')}">←</button><h1 style="font-size:${heading.length > 22 ? 18 : 22}px">${heading}</h1>
+    <div class="top"><button data-go="home" aria-label="${tr('Back to home')}">←</button><h1>${GAMES[m.game]}${details ? `<small>${details}</small>` : ''}</h1>
       <button data-act="lineup" data-id="${m.id}" aria-label="${tr('Edit players in this match')}">${tr('Edit')}</button><button id="swap" data-act="input" data-v="${input === 'board' ? 'keys' : 'board'}">${input === 'board' ? tr('Keys') : tr('Board')}</button></div>
     ${middle}${turn}</div></div>${input === 'board' ? boardPad(m) : keypad(m)}</div>`;
 }
