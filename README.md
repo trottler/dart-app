@@ -12,3 +12,5 @@
 `npm test` runs the rule tests. `npm start`, then `node test/browser.mjs http://localhost:8080/`, plays full matches in a browser by tapping the dartboard (needs Playwright). Add `keys` at the end to test the number keys instead.
 
 Hosting: https://darts.robeal.com is served by GitHub Pages from the root of the `gh-pages` branch, which holds the contents of `web/` plus `CNAME` and `.nojekyll`. For each update, raise the `CACHE` number in `web/sw.js`, commit to `main`, then copy `web/` to `gh-pages`. Keep `CNAME`.
+
+Updates: `web/sw.js` checks the app's files with the server on every visit, and open pages reload by themselves when `CACHE` has a new number. `node test/update.mjs <folder with the old web files>` tests that (needs Playwright).
