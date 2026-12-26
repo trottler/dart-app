@@ -95,7 +95,7 @@ input[type=text]{border:2px solid var(--line);border-radius:8px;background:var(-
 .pad button:disabled{opacity:.35;cursor:default}
 
 /* dartboard entry */
-.play .top button{min-height:40px;padding:4px 12px}.play .top h1{line-height:1}
+.play .top button{min-height:40px;padding:4px 12px}.play .top h1{font-size:22px;line-height:1}.play .top small{display:block;font:600 13px/1.2 Barlow,system-ui,sans-serif;margin-top:2px}.play .top small::first-letter{text-transform:uppercase}
 .brd{min-height:520px}
 .brd>.green{flex:1 0 auto;overflow:visible}
 .brd .now strong{font-size:clamp(64px,13vh,150px)}
@@ -164,3 +164,17 @@ textarea{width:100%;height:140px;font:13px/1.4 monospace;background:var(--key);c
 .brd .ck td,.brd .ck th{height:19px;font-size:17px;padding:0}.brd .ck .pts td{font-size:21px}.brd .ck svg{width:16px;height:16px}}
 @media(min-height:720px) and (max-height:840px) and (orientation:portrait){.brd .board:not(.many) strong{font-size:54px}}
 @media(orientation:landscape) and (min-width:640px){.brd{flex-direction:row;min-height:320px}.brd>.green{flex:1 1 0;overflow-y:auto}.bp{flex:0 1 min(100dvh,62vw);width:auto;max-width:none;height:100%;margin:0}}
+/* Phones held upright: the score boxes take whatever height the dartboard leaves, so nothing is crammed or left empty. */
+@media(orientation:portrait) and (max-width:699px){.brd .bp{flex-basis:calc(100vw - 8px);max-width:calc(100vw - 8px)}:lang(de) .brd .bp button{padding:4px 6px}
+.brd:not(.cr) .wrap{padding-block:8px 6px!important;gap:8px!important;justify-content:space-between}.brd:not(.cr) .top button{min-height:40px}
+.brd .board{flex:1 1 0;min-height:max-content;max-height:210px;grid-auto-rows:minmax(48px,1fr)}
+.brd .board div{container-type:size;display:flex;flex-direction:column;justify-content:space-between;padding:4px 10px}.brd .board span{line-height:18px}
+.brd .board strong,.brd .board.many strong,.brd .board:not(.many) strong{font-size:clamp(24px,min(100cqh - 20px,78cqw),112px)}
+.brd .board .cur strong{color:#b8141f}.brd .board~.now{flex:none}.brd .board~.now h2,.brd .board~.now strong{display:none}
+.brd .now .fin{min-height:32px;margin-top:0}.brd .now strong{font-size:clamp(72px,15vh,150px)}
+.brd:not(.cr) .turn span{height:clamp(36px,5.6vh,52px);line-height:clamp(32px,calc(5.6vh - 4px),48px)}
+.brd .board strong{margin-block:auto}.brd .board:not(.many):not(.four) span{font-size:16px;line-height:20px}
+/* four players: two by two, with the score beside the name */
+.brd .board.four{--c:2!important}.brd .board.four div{flex-direction:row;align-items:center;gap:6px}.brd .board.four span{flex:1;flex-direction:column;gap:0;font-size:16px;line-height:20px}
+.brd .board.four strong{font-size:clamp(24px,min(100cqh,36cqw),60px)!important}}
+@media(orientation:portrait) and (max-width:699px) and (max-height:600px){.brd .bp{min-height:278px}.brd:not(.cr) .wrap{padding-block:3px!important;gap:3px!important}.brd .now .fin{min-height:28px}}

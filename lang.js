@@ -23,7 +23,7 @@ const DE = {
   'Dartboard. Tap where the dart landed. Use Keys at the top for buttons instead.': 'Dartscheibe. Tippe dorthin, wo der Dart steckt. Oben kannst du auf Tasten umschalten.',
   Undo: 'Zurück', 'Take back the last dart': 'Letzten Dart zurücknehmen', Miss: 'Daneben', 'Miss or other number': 'Daneben oder andere Zahl', Single: 'Single', Double: 'Double', Treble: 'Triple',
   Finish: 'Finish', Bull: 'Bull', bust: 'überworfen', 'Bust. ': 'Überworfen. ', '{name} won leg {n}': '{name} gewinnt Leg {n}', '{n} points': '{n} Punkte', 'legs won': 'Legs gewonnen', Pts: 'Pkt',
-  'Back to home': 'Zur Startseite', ', leg {n}, first to {m}': ', Leg {n}, bis {m}', Edit: 'Ändern', 'Edit players in this match': 'Spieler in diesem Spiel ändern', Keys: 'Tasten', Board: 'Scheibe',
+  'Back to home': 'Zur Startseite', 'leg {n}, first to {m}': 'Leg {n}, bis {m}', Edit: 'Ändern', 'Edit players in this match': 'Spieler in diesem Spiel ändern', Keys: 'Tasten', Board: 'Scheibe',
   '{name} to throw, {n}': '{name} wirft, {n}', '{dart} removed': '{dart} zurückgenommen', 'one mark': 'ein Treffer', 'two marks': 'zwei Treffer', closed: 'geschlossen',
   // Result
   '{name} wins': '{name} gewinnt', '{name} finished': '{name} ist fertig', Rematch: 'Revanche', 'Wrong last dart? Undo it': 'Letzter Dart falsch? Zurücknehmen',
