@@ -187,6 +187,15 @@ for (const [w, h] of [[740, 360], [820, 1180], [412, 915]]) {
     if (shots) await g.screenshot({ path: `${shots}/de-${n}.jpg`, type: 'jpeg', fullPage: true });
   };
   const at = async (hash, sel) => { await g.evaluate((h) => { location.hash = h; }, hash); await g.waitForSelector(sel); };
+  const clear = async (what) => { // the two corner buttons must not cover any part of the board, on any screen
+    for (const [w, h] of [[360, 560], [360, 643], [360, 745], [375, 600], [390, 740], [412, 732], [412, 915], [320, 568], [740, 360], [640, 360], [915, 412], [820, 1180], [1024, 768], [1280, 800]]) {
+      await g.setViewportSize({ width: w, height: h });
+      const gaps = await g.evaluate(() => { const m = document.querySelector('#dartboard').getScreenCTM(); return ['#undo', '#miss'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(), x = Math.min(Math.max(m.e, r.left), r.right), y = Math.min(Math.max(m.f, r.top), r.bottom); return Math.round(Math.hypot(x - m.e, y - m.f) - 210 * m.a); }); });
+      assert.ok(Math.min(...gaps) >= 2, `${what} ${w}x${h}: a button covers the board, gaps ${gaps}`);
+      assert.ok(await g.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1) || h < 600, `${what} ${w}x${h}: scrolls`);
+    }
+    await g.setViewportSize({ width: 360, height: 640 });
+  };
   await g.goto(url); await g.waitForSelector('.hero'); assert.equal(await g.evaluate(() => document.documentElement.lang), 'de'); await look('empty');
   await g.click('#len'); assert.match(await g.innerText('.hero h1'), /Dart scoring/); await g.reload(); await g.waitForSelector('.hero'); assert.match(await g.innerText('.hero h1'), /Dart scoring/, 'the choice is kept');
   await g.evaluate((d) => { const x = JSON.parse(d); delete x.prefs.lang; x.prefs.input = 'board'; localStorage.setItem('dart-scoring.v1', JSON.stringify(x)); }, saved); await g.reload(); await g.waitForSelector('.rows'); await look('home');
@@ -199,14 +208,12 @@ for (const [w, h] of [[740, 360], [820, 1180], [412, 915]]) {
   if (await g.locator('#vcricket').count()) { await g.click('#vcricket'); await look('profile-cricket'); }
   for (const act of ['wipe', 'rename', 'remove']) { await g.click(`[data-act=${act}]`); await look(act); await g.click('dialog [data-close]'); }
   await at(`result-${ids.done}`, '.win'); await look('result'); await g.click('[data-act=discard]'); await look('discard'); await g.click('dialog [data-close]');
-  await at(`play-${ids.open}`, '.play'); await look('cricket'); await g.click('[data-act=lineup]'); await look('lineup'); await g.click('dialog [data-act=takeout]'); await look('takeout'); await g.click('dialog [data-close]');
+  await at(`play-${ids.open}`, '.play'); await look('cricket'); await clear('cricket'); await g.click('[data-act=lineup]'); await look('lineup'); await g.click('dialog [data-act=takeout]'); await look('takeout'); await g.click('dialog [data-close]');
   await g.click('#swap'); await look('cricket-keys'); await g.click('#swap');
   await at('new', '.foot'); await look('new-empty');
   for (const n of ['Alex', 'Jo', 'jo']) { await g.fill('#newname', n); await g.click('.add button'); await look(`add-${n}`); } await g.fill('#newname', '');
   await g.click('#g301'); await g.click('#fs'); await g.click('#more'); await look('new'); await g.click('[data-act=start]'); await g.waitForSelector('#dartboard');
-  // The two corner buttons must not cover the scoring area
-  const hidden = await g.evaluate(() => { const m = document.querySelector('#dartboard').getScreenCTM(); return ['#undo', '#miss'].filter((s) => { const r = document.querySelector(s).getBoundingClientRect(), x = s === '#undo' ? r.right : r.left; return Math.hypot((x - m.e) / m.a, (r.top - m.f) / m.a) < 189; }); });
-  assert.deepEqual(hidden, [], 'corner buttons clear of the board');
+  await clear('x01');
   if (board) for (const c of ['T20', 'T20', 'T20', 'M', 'M', 'M', 'T20', 'S1']) await dart(c, g);
   await look('x01'); if (board) assert.ok(await g.locator('.last').evaluate((e) => e.getBoundingClientRect().bottom <= document.querySelector('.bp').getBoundingClientRect().top + 1));
   assert.deepEqual(await g.evaluate(async () => [...(await import('./lang.js')).missing]), []);
