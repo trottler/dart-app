@@ -569,6 +569,12 @@ app.addEventListener('submit', (e) => {
   render();
 });
 
+if (!window.claude && new URLSearchParams(location.search).has('v')) history.replaceState(null, '', location.pathname + location.hash); // added by sw.js to load an update
 render();
 // Works offline once installed. Preview frames do not allow this, and that is fine.
-if ('serviceWorker' in navigator && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && !window.claude) {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    // The home screen app can stay open for days, so look for an update whenever it comes back into view.
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
