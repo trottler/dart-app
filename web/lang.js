@@ -9,7 +9,7 @@ const DE = {
   'The saved data could not be read. It has been set aside, and you are starting empty. You can restore a backup under Players.': 'Die gespeicherten Daten waren nicht lesbar. Sie wurden beiseitegelegt, und du beginnst von vorn. Unter „Spieler“ kannst du eine Sicherung laden.',
   // Home
   'New match': 'Neues Spiel', Unfinished: 'Nicht beendet', 'Latest results': 'Letzte Ergebnisse', 'Players and statistics': 'Spieler und Statistik',
-  'Play 501, 301 or Cricket with up to 8 players on this device. Results and statistics appear here after your first match.': 'Spielt 501, 301 oder Cricket mit bis zu 8 Personen auf diesem Gerät. Ergebnisse und Statistik erscheinen hier nach dem ersten Spiel.',
+  'Play 501, 301, Cricket and other games with up to 8 players on this device. Results and statistics appear here after your first match.': 'Spielt 501, 301, Cricket und andere Spiele mit bis zu 8 Personen auf diesem Gerät. Ergebnisse und Statistik erscheinen hier nach dem ersten Spiel.',
   '{name} won': '{name} hat gewonnen', 'leg {n}': 'Leg {n}', Resume: 'Weiter', Discard: 'Verwerfen',
   // New match
   Game: 'Spielart', Remove: 'Entfernen', 'Remove {name} from this match': '{name} aus diesem Spiel entfernen',
@@ -19,6 +19,17 @@ const DE = {
   'Double out': 'Double Out', 'Straight out': 'Straight Out', 'Start solo practice': 'Training allein starten', 'Start match': 'Spiel starten', 'Add a player to start': 'Erst Spieler hinzufügen',
   '{name} is already in this match.': '{name} ist schon in diesem Spiel dabei.', 'A match can have up to 8 players.': 'Ein Spiel kann höchstens 8 Spieler haben.', '{name} is already on the list.': '{name} steht schon auf der Liste.',
   '{name} is back, with their old statistics.': '{name} ist zurück, mit der bisherigen Statistik.', '{name} is a saved player, so this match adds to their statistics.': '{name} ist schon gespeichert, dieses Spiel zählt also zur bisherigen Statistik.',
+  // Games
+  501: '501', 301: '301', Cricket: 'Cricket', Elimination: 'Elimination', Shanghai: 'Shanghai', 'Around the Clock': 'Rund um die Uhr', Killer: 'Killer', 'Halve-It': 'Halbieren',
+  'Count up from 0 to exactly 301. Going over ends the turn, and its points do not count. Land exactly on an opponent’s score with any dart and they go back to 0.': 'Zählt von 0 auf genau 301 hoch. Wer darüber kommt, ist überworfen, und die Aufnahme zählt nicht. Triffst du mit einem Dart genau den Punktestand eines Gegners, fällt dieser auf 0 zurück.',
+  'In round 1 only the 1 counts, in round 2 only the 2, and so on. The highest total wins. Single, double and treble of the number in one turn is a Shanghai and wins at once.': 'In Runde 1 zählt nur die 1, in Runde 2 nur die 2 und so weiter. Die höchste Summe gewinnt. Single, Double und Triple der Zahl in einer Aufnahme sind ein Shanghai und gewinnen sofort.',
+  'Hit 1 to 20 in order, then the bull. Any part of the number counts. Whoever gets there first wins.': 'Trefft die 1 bis 20 der Reihe nach, dann das Bull. Jedes Feld der Zahl zählt. Wer zuerst fertig ist, gewinnt.',
+  'First everyone throws one dart for their number, best with the other hand. Hit your own double to become a killer. Killers take a life with each opponent’s double, but lose one if they hit their own. Last one with lives wins.': 'Zuerst wirft jeder einen Dart für die eigene Zahl, am besten mit der schwächeren Hand. Wer das eigene Double trifft, wird Killer. Killer nehmen mit dem Double eines Gegners ein Leben, verlieren aber eins beim eigenen Double. Wer als Letzter noch Leben hat, gewinnt.',
+  'Nine rounds: 20, any double, 19, any treble, 18, 17, 16, 15 and bull. Hits add up. Miss with all three darts and your score is halved.': 'Neun Runden: 20, beliebiges Double, 19, beliebiges Triple, 18, 17, 16, 15 und Bull. Treffer werden addiert. Gehen alle drei Darts daneben, wird dein Punktestand halbiert.',
+  Rounds: 'Runden', '1 to 7': '1 bis 7', '1 to 20': '1 bis 20', 'Killer needs at least 2 players': 'Killer geht erst ab 2 Spielern',
+  'Any double': 'Beliebiges Double', 'Any treble': 'Beliebiges Triple', 'Throw for your number': 'Wirf für deine Zahl', Hit: 'Triff', 'Killer, hit': 'Killer, triff',
+  '{dart} does not give a free number, throw again': '{dart} ergibt keine freie Zahl, noch einmal werfen', 'plays for {n}': 'spielt auf die {n}', 'halved, {n} left': 'halbiert, noch {n}', 'Lives: {n}': 'Leben: {n}',
+  'round {n} of {m}': 'Runde {n} von {m}', 'tie-break': 'Stechen',
   // Scoring
   'Dartboard. Tap where the dart landed. Use Keys at the top for buttons instead.': 'Dartscheibe. Tippe dorthin, wo der Dart steckt. Oben kannst du auf Tasten umschalten.',
   Undo: 'Zurück', 'Take back the last dart': 'Letzten Dart zurücknehmen', Miss: 'Daneben', 'Miss or other number': 'Daneben oder andere Zahl', Single: 'Single', Double: 'Double', Treble: 'Triple',
@@ -29,6 +40,10 @@ const DE = {
   '{name} wins': '{name} gewinnt', '{name} finished': '{name} ist fertig', Rematch: 'Revanche', 'Wrong last dart? Undo it': 'Letzter Dart falsch? Zurücknehmen',
   'Remove a player from this match': 'Spieler aus diesem Spiel entfernen', 'Delete this match': 'Dieses Spiel löschen',
   // Statistics
+  'Opponents sent to 0': 'Gegner auf 0 gesetzt', 'Sent back to 0': 'Selbst auf 0 gesetzt', 'Points per leg': 'Punkte pro Leg', 'Best score': 'Bester Punktestand', Shanghais: 'Shanghais',
+  'Numbers per turn': 'Zahlen pro Aufnahme', 'Lives taken per leg': 'Genommene Leben pro Leg', 'Lives taken': 'Genommene Leben', 'Times halved': 'Halbierungen',
+  'numbers per turn': 'Zahlen pro Aufnahme', 'points per leg': 'Punkte pro Leg', 'lives taken per leg': 'genommene Leben pro Leg',
+  'Numbers per turn by match': 'Zahlen pro Aufnahme je Spiel', 'Points per leg by match': 'Punkte pro Leg je Spiel', 'Lives taken per leg by match': 'Genommene Leben pro Leg je Spiel',
   'Three-dart average': '3-Dart-Average', 'First nine average': 'First-9-Average', 'Highest turn': 'Höchste Aufnahme', 'Best leg (darts)': 'Bestes Leg (Darts)', 'Highest checkout': 'Höchstes Checkout', 'Checkout rate': 'Checkout-Quote',
   '60 to 99': '60 bis 99', '100 to 139': '100 bis 139', '140 to 179': '140 bis 179', 180: '180', Busts: 'Überworfen', 'Marks per round': 'Treffer pro Aufnahme', 'Best turn (marks)': 'Beste Aufnahme (Treffer)', 'Turns with 5+ marks': 'Aufnahmen ab 5 Treffern',
   'Legs won': 'Legs gewonnen', 'Matches won': 'Spiele gewonnen', 'Matches played': 'Spiele', 'Best winning run': 'Beste Siegesserie', 'Darts thrown': 'Geworfene Darts', '{a} of {b}': '{a} von {b}',
@@ -54,7 +69,7 @@ const DE = {
   // Changing a match
   'Players in this match': 'Spieler in diesem Spiel', 'To drop this match, go back and choose Discard.': 'Um dieses Spiel zu verwerfen, geh zurück und wähle „Verwerfen“.',
   'Their darts in this match are deleted, and this cannot be undone.': 'Die Darts dieses Spielers in diesem Spiel werden gelöscht. Das lässt sich nicht rückgängig machen.', 'They have not thrown yet, so nothing else changes.': 'Es gibt noch keine Würfe dieses Spielers, sonst ändert sich also nichts.',
-  'The leg they won is dropped.': 'Das gewonnene Leg entfällt.', 'The legs they won are dropped.': 'Die gewonnenen Legs entfallen.', 'In Cricket, a leg that was only won against them is dropped too.': 'Beim Cricket entfällt auch ein Leg, das nur gegen diesen Spieler gewonnen wurde.',
+  'The leg they won is dropped.': 'Das gewonnene Leg entfällt.', 'The legs they won are dropped.': 'Die gewonnenen Legs entfallen.', 'A leg that was only won because of them is dropped too.': 'Ein Leg, das nur durch diesen Spieler so gewonnen wurde, entfällt ebenfalls.', 'The scores are worked out again without them, so they can change.': 'Der Spielstand wird ohne diesen Spieler neu berechnet und kann sich ändern.',
   'Cricket points that only counted because of them are taken off.': 'Cricket-Punkte, die nur wegen dieses Spielers zählten, werden abgezogen.', '{name} then wins the match.': '{name} gewinnt dann das Spiel.', 'Only one player is left, so the match becomes solo practice.': 'Es bleibt nur ein Spieler übrig, das Spiel wird also zum Training allein.',
   'Remove {name} from this match?': '{name} aus diesem Spiel entfernen?', '{name} stays in your player list.': '{name} bleibt in der Spielerliste.', 'Remove from match': 'Aus dem Spiel entfernen',
   'Delete this match?': 'Dieses Spiel löschen?', 'Discard this match?': 'Dieses Spiel verwerfen?', "It will be gone for good, and it will not count in anyone's statistics.": 'Es ist dann endgültig weg und zählt in keiner Statistik.', 'Delete match': 'Spiel löschen', 'Keep it': 'Behalten',

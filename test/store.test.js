@@ -74,3 +74,11 @@ test('an old backup does not bring deleted statistics back', () => {
   const moved = merge(empty(), validate(d)).data;
   assert.equal(counted(moved, 'aaaa').length, 0);
 });
+
+test('the new games survive a backup, and Shanghai keeps its rounds', () => {
+  const d = sample();
+  d.matches = ['elimination', 'shanghai', 'clock', 'killer', 'halve'].map((game) => ({ ...d.matches[0], id: `m${game}`, game, ...(game === 'shanghai' ? { rounds: 20 } : {}) }));
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(d))).matches, d.matches);
+  d.matches[3].players = ['aaaa'];
+  assert.throws(() => validate(d), 'Killer needs two');
+});

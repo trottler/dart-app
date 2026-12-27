@@ -1,6 +1,6 @@
 // Network first, so updates arrive when online; the saved copy is used offline.
 // Raise the number in CACHE for every update: that is what makes open copies of the app reload.
-const CACHE = 'dart-scoring-13';
+const CACHE = 'dart-scoring-14';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'engine.js', 'board.js', 'store.js', 'lang.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 // The host lets browsers reuse files for a while without asking, which would mix or delay versions.
 // So the app's own files are always checked with the server.

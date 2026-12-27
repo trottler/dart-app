@@ -1,5 +1,5 @@
 // Data kept on this device: players, matches and the last match settings.
-import { GAMES, parseDart } from './engine.js';
+import { GAMES, minPlayers, parseDart } from './engine.js';
 
 export const KEY = 'dart-scoring.v1';
 export const empty = () => ({ version: 1, players: [], matches: [], prefs: {} });
@@ -20,14 +20,14 @@ export function validate(raw) {
   });
   const known = new Set(players.map((p) => p.id));
   const matches = raw.matches.map((m) => {
-    const ok = isId(m?.id) && Object.hasOwn(GAMES, m.game) && Array.isArray(m.players) && m.players.length >= 1 &&
+    const ok = isId(m?.id) && Object.hasOwn(GAMES, m.game) && Array.isArray(m.players) && m.players.length >= minPlayers(m.game) &&
       m.players.length <= 8 && new Set(m.players).size === m.players.length && m.players.every((p) => known.has(p)) &&
       Number.isInteger(m.legs) && m.legs >= 1 && m.legs <= 50 && Array.isArray(m.darts) && Number.isFinite(m.startedAt);
     if (!ok) throw new Error('The backup has a damaged match.');
     try { m.darts.forEach(parseDart); } catch { throw new Error('The backup has a damaged match.'); }
     const starts = Array.isArray(m.starts) && m.starts.every((x) => Number.isInteger(x) && x >= 0 && x < m.players.length) ? { starts: [...m.starts] } : {};
     return {
-      ...starts, id: m.id, game: String(m.game), players: [...m.players], legs: m.legs, doubleOut: !!m.doubleOut, darts: [...m.darts],
+      ...starts, ...(m.game === 'shanghai' ? { rounds: m.rounds === 20 ? 20 : 7 } : {}), id: m.id, game: String(m.game), players: [...m.players], legs: m.legs, doubleOut: !!m.doubleOut, darts: [...m.darts],
       startedAt: m.startedAt, finishedAt: Number.isFinite(m.finishedAt) ? m.finishedAt : null,
     };
   });

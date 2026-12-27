@@ -101,14 +101,15 @@ const path = (r1, r2, i) => { const a = i * 18 - 9, b = a + 18; return `M${at(r1
 const beds = (r, attrs) => ORDER.flatMap((n, i) => [['S', r.outer, r.t1, 'i'], ['T', r.t1, r.t2, ''], ['S', r.t2, r.d1, 'o'], ['D', r.d1, r.d2, '']]
   .map(([m, r1, r2, part]) => `<path ${attrs(`${m}${n}`, part)} d="${path(r1, r2, i)}"/>`)).join('') +
   `<circle ${attrs('S25', '')} r="${r.outer}"/><circle ${attrs('D25', '')} r="${r.bull}"/>`;
-const LAYERS = `<g class="lit">${beds(SEEN, (code, part) => `data-lit="${code}${part}"`)}</g><g class="zones">${beds(ZONE, (code, part) => `data-s="${code}" data-k="${code}${part}"`)}</g>`;
+const layers = (goals) => `<g class="lit">${beds(SEEN, (code, part) => `data-lit="${code}${part}"${goals.includes(code) ? ' class="goal"' : ''}`)}</g><g class="zones">${beds(ZONE, (code, part) => `data-s="${code}" data-k="${code}${part}"`)}</g>`;
 
 const dart = ([x, y], i) => `<g transform="translate(${x} ${y}) rotate(${[-6, 9, 1][i % 3]})">
   <path d="M1 1 15 31" stroke="#000" stroke-opacity=".4" stroke-width="5" stroke-linecap="round" transform="translate(5 3)"/>
   <path d="M0 0 3 7.5" stroke="#e9ecea" stroke-width="1.6" stroke-linecap="round"/><path d="M3 7.5 8.5 21" stroke="#767b79" stroke-width="5" stroke-linecap="round"/><path d="M2.4 8 7.8 21" stroke="#d9dddb" stroke-width="1.3" stroke-linecap="round"/>
   <path d="M8.5 21 11.5 28" stroke="#111" stroke-width="2.4"/><path d="M10 25 4 35 9 44 15 38Z" fill="#ffd21f" stroke="#6d5600" stroke-width=".7"/><path d="M10 25 21 29 23 39 15 38Z" fill="#e5a900" stroke="#6d5600" stroke-width=".7"/></g>`;
 
-export const tapZones = (pins, label) => `<svg id="dartboard" viewBox="${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}" role="img" aria-label="${label}">${LAYERS}<g pointer-events="none">${pins.filter(Boolean).map(dart).join('')}</g></svg>`;
+/** goals: segments to light up because they count right now. */
+export const tapZones = (pins, label, goals = []) => `<svg id="dartboard" viewBox="${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}" role="img" aria-label="${label}">${layers(goals)}<g pointer-events="none">${pins.filter(Boolean).map(dart).join('')}</g></svg>`;
 
 /** Draws the part of the board under a finger, enlarged, with the aimed segment lit. */
 export function magnify(canvas, kind, x, y, scale, lit) {

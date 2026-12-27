@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { GAMES } from '../web/engine.js';
 import { tr, setLang, german, lang } from '../web/lang.js';
 
 const read = (f) => fs.readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8');
 const holes = (s) => [...s.matchAll(/\{\w+\}/g)].map(String).sort();
 
 test('every text in the app has a German version with the same placeholders', () => {
-  const texts = new Set();
+  const texts = new Set(Object.values(GAMES));
   for (const f of ['app.js', 'board.js']) {
     const src = read(f);
     for (const m of src.matchAll(/\btr\((?:[^'"()]*\? )?(?:'([^']+)'|"([^"]+)")/g)) texts.add(m[1] ?? m[2]);

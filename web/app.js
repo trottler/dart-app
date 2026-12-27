@@ -1,4 +1,4 @@
-import { GAMES, TARGETS, replay, withoutPlayer, dartName as codeName, average, marksPerRound, checkoutRate, first9, mainFigure, careerStats, matchesFor, headToHead, finishes } from './engine.js';
+import { GAMES, TARGETS, replay, withoutPlayer, dartName as codeName, average, marksPerRound, checkoutRate, first9, mainFigure, careerStats, matchesFor, headToHead, finishes, isX01, minPlayers, roundsOf, roundTarget, clockTarget, goals, pointsPerLeg, livesPerLeg, ELIMINATION_GOAL, LIVES } from './engine.js';
 import * as store from './store.js';
 import { boardPicture, tapZones, settle, dartMap, magnify } from './board.js';
 import { LANGS, lang, setLang, tr } from './lang.js';
@@ -18,7 +18,8 @@ const name = (id) => esc(player(id)?.name ?? tr('Removed player'));
 const statsOf = (id) => store.counted(data, id); // the matches that count for this player
 const match = (id) => data.matches.find((m) => m.id === id);
 const active = () => data.players.filter((p) => !p.removed);
-const label = (m) => (m.game === 'cricket' || m.doubleOut ? GAMES[m.game] : tr('{game}, straight out', { game: m.game }));
+const gameName = (g) => tr(GAMES[g]);
+const label = (m) => (!isX01(m.game) || m.doubleOut ? gameName(m.game) : tr('{game}, straight out', { game: m.game }));
 const day = (t) => new Date(t).toLocaleDateString(lang === 'de' ? 'de-DE' : /^en\b/.test(navigator.language) ? undefined : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const pct = (x) => (x === null ? '–' : `${Math.round(x * 100)}${lang === 'de' ? '\u00a0' : ''}%`);
 const dec = (x, n = 1) => (x === null ? '–' : lang === 'de' ? x.toFixed(n).replace('.', ',') : x.toFixed(n));
@@ -31,6 +32,7 @@ const setup = () => {
   const known = new Set(active().map((x) => x.id));
   return {
     game: Object.hasOwn(GAMES, p.game) ? p.game : '501',
+    rounds: p.rounds === 20 ? 20 : 7, // Shanghai
     legs: Number.isInteger(p.legs) && p.legs >= 1 && p.legs <= 50 ? p.legs : 1,
     doubleOut: p.doubleOut !== false,
     input: p.input === 'keys' ? 'keys' : 'board',
@@ -67,17 +69,31 @@ function home() {
   <main class="wrap">
     ${open.length ? `<h2 style="margin-top:8px">${tr('Unfinished')}</h2><ul class="rows">${open.map((m) => matchRow(m)).join('')}</ul>` : ''}
     ${done.length ? `<h2>${tr('Latest results')}</h2><ul class="rows">${done.map((m) => matchRow(m)).join('')}</ul>` : ''}
-    ${newest.length ? '' : `<p>${tr('Play 501, 301 or Cricket with up to 8 players on this device. Results and statistics appear here after your first match.')}</p>`}
+    ${newest.length ? '' : `<p>${tr('Play 501, 301, Cricket and other games with up to 8 players on this device. Results and statistics appear here after your first match.')}</p>`}
     <div class="btns"><button class="big" data-go="players">${tr('Players and statistics')}</button></div>
     <div class="seg lang" role="group" aria-label="${tr('Language')}">${Object.entries(LANGS).map(([k, own]) => `<button id="l${k}" lang="${k}" data-act="lang" data-v="${k}" class="${lang === k ? 'on' : ''}" aria-pressed="${lang === k}">${own}</button>`).join('')}</div>
   </main>`;
 }
 
+// The rules in short, shown under the game picker.
+const rules = {
+  elimination: () => tr('Count up from 0 to exactly 301. Going over ends the turn, and its points do not count. Land exactly on an opponent’s score with any dart and they go back to 0.'),
+  shanghai: () => tr('In round 1 only the 1 counts, in round 2 only the 2, and so on. The highest total wins. Single, double and treble of the number in one turn is a Shanghai and wins at once.'),
+  clock: () => tr('Hit 1 to 20 in order, then the bull. Any part of the number counts. Whoever gets there first wins.'),
+  killer: () => tr('First everyone throws one dart for their number, best with the other hand. Hit your own double to become a killer. Killers take a life with each opponent’s double, but lose one if they hit their own. Last one with lives wins.'),
+  halve: () => tr('Nine rounds: 20, any double, 19, any treble, 18, 17, 16, 15 and bull. Hits add up. Miss with all three darts and your score is halved.'),
+};
+const optionPick = (id, act, v, on, text) => `<button id="${id}" data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}">${text}</button>`;
+
 function newMatch() {
   const s = setup();
+  const tooFew = s.players.length < minPlayers(s.game);
+  const gameButtons = (list) => list.map((g) => optionPick(`g${g}`, 'game', g, s.game === g, gameName(g))).join('');
   return `${bar(tr('New match'))}<main class="wrap">
     <h2 style="margin-top:8px">${tr('Game')}</h2>
-    <div class="pick">${['501', '301', 'cricket'].map((g) => `<button id="g${g}" data-act="game" data-v="${g}" class="${s.game === g ? 'on' : ''}" aria-pressed="${s.game === g}">${GAMES[g]}</button>`).join('')}</div>
+    <div class="pick">${gameButtons(['501', '301', 'cricket'])}</div>
+    <div class="pick small more">${gameButtons(['elimination', 'shanghai', 'clock', 'killer', 'halve'])}</div>
+    ${rules[s.game] ? `<p class="note rule">${rules[s.game]()}</p>` : ''}
     <h2>${tr('Players')}</h2>
     ${s.players.length ? `<ol class="rows lineup">${s.players.map((id, i) => `<li><span><i>${i + 1}</i>${name(id)}</span><button data-act="unpick" data-id="${id}" aria-label="${tr('Remove {name} from this match', { name: name(id) })}">${tr('Remove')}</button></li>`).join('')}</ol>
       <p class="note">${tr('The first player throws first, and the start moves on each leg.')}</p>` : `<p class="note">${tr('Type the name of everyone who is playing, in throwing order.')}</p>`}
@@ -86,19 +102,19 @@ function newMatch() {
     ${s.players.length > 1 ? `<button data-act="shuffle">${tr('Shuffle order')}</button>` : ''}
     <h2>${tr('Legs to win')}</h2>
     <div class="step"><button id="less" data-act="legs" data-v="-1" aria-label="${tr('Fewer legs')}">−</button><output>${s.legs}</output><button id="more" data-act="legs" data-v="1" aria-label="${tr('More legs')}">+</button></div>
-    ${s.game === 'cricket' ? '' : `<h2>${tr('Finish')}</h2><div class="pick small" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-      <button id="fd" data-act="out" data-v="1" class="${s.doubleOut ? 'on' : ''}" aria-pressed="${s.doubleOut}">${tr('Double out')}</button>
-      <button id="fs" data-act="out" data-v="" class="${s.doubleOut ? '' : 'on'}" aria-pressed="${!s.doubleOut}">${tr('Straight out')}</button></div>`}
-    <div class="foot"><button class="go big" data-act="start" ${s.players.length ? '' : 'disabled style="opacity:.5"'}>${s.players.length === 1 ? tr('Start solo practice') : s.players.length ? tr('Start match') : tr('Add a player to start')}</button></div>
+    ${isX01(s.game) ? `<h2>${tr('Finish')}</h2><div class="pick small two">${optionPick('fd', 'out', '1', s.doubleOut, tr('Double out'))}${optionPick('fs', 'out', '', !s.doubleOut, tr('Straight out'))}</div>` : ''}
+    ${s.game === 'shanghai' ? `<h2>${tr('Rounds')}</h2><div class="pick small two">${optionPick('r7', 'rounds', 7, s.rounds === 7, tr('1 to 7'))}${optionPick('r20', 'rounds', 20, s.rounds === 20, tr('1 to 20'))}</div>` : ''}
+    <div class="foot"><button class="go big" data-act="start" ${tooFew ? 'disabled style="opacity:.5"' : ''}>${s.players.length && tooFew ? tr('Killer needs at least 2 players') : s.players.length === 1 ? tr('Start solo practice') : s.players.length ? tr('Start match') : tr('Add a player to start')}</button></div>
   </main>`;
 }
 
-function boardPad(m) {
-  return `<div class="bp"><div class="face"><i data-board="${m.game === 'cricket' ? 'cricket' : 'plain'}"></i>${tapZones(pins, tr('Dartboard. Tap where the dart landed. Use Keys at the top for buttons instead.'))}</div>
+function boardPad(m, aims) {
+  return `<div class="bp"><div class="face"><i data-board="${m.game === 'cricket' ? 'cricket' : 'plain'}"></i>${tapZones(pins, tr('Dartboard. Tap where the dart landed. Use Keys at the top for buttons instead.'), aims)}</div>
     <button id="undo" data-act="undo" aria-label="${tr('Take back the last dart')}" ${m.darts.length ? '' : 'disabled'}>${tr('Undo')}</button><button id="miss" data-act="throw" data-v="M">${tr('Miss')}</button></div>`;
 }
 
-function keypad(m) {
+function keypad(m, aims) {
+  const aimed = new Set(aims.map((c) => c.slice(1)));
   const cricket = m.game === 'cricket';
   const nums = cricket ? [20, 19, 18, 17, 16, 15] : Array.from({ length: 20 }, (_, i) => i + 1);
   const pre = ['', '', 'D', 'T'][mult];
@@ -106,7 +122,7 @@ function keypad(m) {
   return `<div class="pad x${mult}">
     ${['Single', 'Double', 'Treble'].map((t, i) => `<button class="m ${mult === i + 1 ? 'on' : ''}" id="m${i + 1}" data-act="mult" data-v="${i + 1}" aria-pressed="${mult === i + 1}">${tr(t)}</button>`).join('')}
     <button class="m" id="undo" data-act="undo" aria-label="${tr('Take back the last dart')}" ${m.darts.length ? '' : 'disabled'}>${tr('Undo')}</button>
-    ${nums.map((n) => `<button class="n ${w}" id="n${n}" data-act="dart" data-n="${n}">${pre ? `<small>${pre}</small>` : ''}${n}</button>`).join('')}
+    ${nums.map((n) => `<button class="n ${w} ${aimed.has(String(n)) ? 'goal' : ''}" id="n${n}" data-act="dart" data-n="${n}">${pre ? `<small>${pre}</small>` : ''}${n}</button>`).join('')}
     <button class="${cricket ? 't3' : 'm4'}" id="b25" data-act="throw" data-v="S25">Bull 25</button>
     <button class="${cricket ? 't3' : 'm4'}" id="b50" data-act="throw" data-v="D25">Bull 50</button>
     <button style="grid-column:span ${cricket ? 20 : 10}" id="miss" data-act="throw" data-v="M">${cricket ? tr('Miss or other number') : tr('Miss')}</button>
@@ -116,8 +132,43 @@ function keypad(m) {
 // "Bull" is the inner bull here, as players say it; the outer bull is "25".
 const finishName = (code) => ({ D25: 'Bull', S25: '25' })[code] ?? dartName(code);
 function finishList(leg, m) {
-  const options = finishes(leg.score[leg.cur], 3 - leg.turn.length, m.doubleOut);
+  const left = m.game === 'elimination' ? ELIMINATION_GOAL - leg.score[leg.cur] : leg.score[leg.cur];
+  const options = finishes(left, 3 - leg.turn.length, isX01(m.game) && m.doubleOut);
   return `<div class="fin">${options.length ? `<span>${tr('Finish')}</span><ul>${options.map((o) => `<li>${o.map(finishName).join(' ')}</li>`).join('')}</ul>` : ''}</div>`;
+}
+
+const targetName = (t) => (t === 25 ? 'Bull' : t === 'D' ? tr('Any double') : t === 'T' ? tr('Any treble') : t);
+/** What a player's box shows as the big figure. */
+function shown(m, leg, i) {
+  if (m.game === 'clock') return targetName(clockTarget(leg.score[i]));
+  if (m.game === 'killer') return leg.number[i] ?? '–';
+  return leg.score[i];
+}
+/** The line under the scores: what to aim at, or ways to finish. */
+function aimLine(m, leg) {
+  if (isX01(m.game) || m.game === 'elimination') return finishList(leg, m);
+  const p = leg.cur;
+  const items = m.game === 'clock' ? [targetName(clockTarget(leg.score[p]))]
+    : m.game !== 'killer' ? [targetName(roundTarget(m, leg.round))]
+      : leg.number[p] === null ? [tr('Throw for your number')] : goals(m, leg);
+  const lead = m.game === 'killer' && leg.number[p] === null ? '' : m.game === 'killer' && leg.killer[p] ? tr('Killer, hit') : tr('Hit');
+  return `<div class="fin aims ${items.length > 4 ? 'full' : ''}">${lead ? `<b>${lead}</b>` : ''}<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul></div>`;
+}
+function lastLine(m, r) {
+  const lt = r.lastTurn, who = (i) => name(m.players[i]);
+  if (!lt) return '&nbsp;';
+  if (lt.wonLeg) return `${lt.shanghai ? 'Shanghai! ' : ''}${tr('{name} won leg {n}', { name: who(lt.winner), n: r.legNumber - 1 })}`;
+  const thrown = lt.darts.map(dartName).join(', ');
+  const hurt = [...new Set(lt.hurt)];
+  let text = `${thrown} = ${lt.total}`;
+  if (lt.again) text = tr('{dart} does not give a free number, throw again', { dart: thrown });
+  else if (lt.number) text = tr('plays for {n}', { n: lt.number });
+  else if (lt.bust) text = tr('bust');
+  else if (lt.halved) text = tr('halved, {n} left', { n: lt.left });
+  else if (m.game === 'cricket') text = `${thrown}${lt.total ? `, ${tr('{n} points', { n: lt.total })}` : ''}`;
+  else if (m.game === 'clock' || m.game === 'killer') text = thrown;
+  if (hurt.length) text += ` (${hurt.map((i) => `${who(i)} ${m.game === 'killer' ? `−${lt.hurt.filter((x) => x === i).length}` : '→ 0'}`).join(', ')})`;
+  return `${who(lt.player)}: ${text}`;
 }
 
 function play(id) {
@@ -129,25 +180,27 @@ function play(id) {
   const cricket = m.game === 'cricket';
   const n = m.players.length;
   const lt = r.lastTurn;
-  const lastText = !lt ? '&nbsp;' : lt.wonLeg ? tr('{name} won leg {n}', { name: name(m.players[lt.player]), n: r.legNumber - 1 })
-    : `${name(m.players[lt.player])}: ${lt.bust ? tr('bust') : `${lt.darts.map(dartName).join(', ')}${cricket ? (lt.total ? `, ${tr('{n} points', { n: lt.total })}` : '') : ` = ${lt.total}`}`}`;
-  const sofar = cricket ? leg.score[leg.cur] - leg.turnStart : leg.turnStart - leg.score[leg.cur];
+  const x01 = isX01(m.game), killer = m.game === 'killer';
+  const lastText = lastLine(m, r), aims = goals(m, leg);
+  const sofar = x01 ? leg.turnStart - leg.score[leg.cur] : killer ? '' : leg.score[leg.cur] - leg.turnStart;
   const turn = `<div class="turn">${[0, 1, 2].map((i) => `<span class="${leg.turn[i] ? 'hit' : ''}">${leg.turn[i] ? dartName(leg.turn[i]) : ''}</span>`).join('')}<b>${sofar}</b></div>
-    <p class="last ${lt?.bust ? 'bust' : lt?.wonLeg ? 'won' : ''}">${lastText}</p>`;
+    <p class="last ${lt?.bust || lt?.halved || lt?.again ? 'bust' : lt?.wonLeg ? 'won' : ''}">${lastText}</p>`;
   const legs = (i) => (m.legs > 1 ? `<span aria-label="${tr('legs won')}">${r.legsWon[i]}</span>` : '');
+  const lives = (i) => (killer ? `<small role="img" aria-label="${tr('Lives: {n}', { n: leg.lives[i] })}${leg.killer[i] ? ', Killer' : ''}">${'●'.repeat(leg.lives[i])}${'○'.repeat(LIVES - leg.lives[i])}</small>` : '');
   const middle = cricket
     ? `<table class="ck"><thead><tr><th style="width:46px"></th>${m.players.map((p, i) => `<th class="${i === leg.cur ? 'cur' : ''}">${name(p)}${m.legs > 1 ? ` (${r.legsWon[i]})` : ''}</th>`).join('')}</tr></thead><tbody>
       ${TARGETS.map((t) => `<tr class="${leg.marks.every((x) => x[t] === 3) ? 'dead' : ''}"><th>${t === 25 ? 'Bull' : t}</th>${leg.marks.map((x, i) => `<td class="${i === leg.cur ? 'cur' : ''}">${markSvg(x[t])}</td>`).join('')}</tr>`).join('')}
       <tr class="pts"><th>${tr('Pts')}</th>${leg.score.map((x, i) => `<td class="${i === leg.cur ? 'cur' : ''}">${x}</td>`).join('')}</tr></tbody></table>`
-    : `${n > 1 ? `<div class="board ${n > 4 ? 'many' : n === 4 ? 'four' : ''}" style="--c:${n > 4 ? 4 : n}">${m.players.map((p, i) => `<div class="${i === leg.cur ? 'cur' : ''}"><span><em>${name(p)}</em>${legs(i)}</span><strong>${leg.score[i]}</strong></div>`).join('')}</div>` : ''}
-      <div class="now"><h2>${name(m.players[leg.cur])}</h2><strong>${leg.score[leg.cur]}</strong>${finishList(leg, m)}</div>`;
-  const details = [m.game !== 'cricket' && !m.doubleOut ? tr('Straight out') : '', m.legs > 1 ? tr('leg {n}, first to {m}', { n: r.legNumber, m: m.legs }) : ''].filter(Boolean).join(', ');
+    : `${n > 1 ? `<div class="board ${n > 4 ? 'many' : n === 4 ? 'four' : ''}" style="--c:${n > 4 ? 4 : n}">${m.players.map((p, i) => `<div class="${i === leg.cur ? 'cur' : ''} ${leg.in.includes(i) ? '' : 'out'} ${leg.killer[i] ? 'armed' : ''}"><span><em>${name(p)}</em>${legs(i)}</span><strong class="${shown(m, leg, i) === 'Bull' ? 'word' : ''}">${shown(m, leg, i)}${lives(i)}</strong></div>`).join('')}</div>` : ''}
+      <div class="now"><h2>${name(m.players[leg.cur])}</h2><strong>${shown(m, leg, leg.cur)}</strong>${aimLine(m, leg)}</div>`;
+  const total = roundsOf(m);
+  const details = [x01 && !m.doubleOut ? tr('Straight out') : '', total ? (leg.round < total ? tr('round {n} of {m}', { n: leg.round + 1, m: total }) : tr('tie-break')) : '', m.legs > 1 ? tr('leg {n}, first to {m}', { n: r.legNumber, m: m.legs }) : ''].filter(Boolean).join(', ');
   const input = setup().input;
   pins = pins.slice(0, leg.turn.length);
-  return `<div class="play ${input === 'board' ? 'green brd' : ''} ${cricket ? 'cr' : ''}"><div class="green"><div class="wrap">
-    <div class="top"><button data-go="home" aria-label="${tr('Back to home')}">←</button><h1>${GAMES[m.game]}${details ? `<small>${details}</small>` : ''}</h1>
+  return `<div class="play ${input === 'board' ? 'green brd' : ''} ${cricket ? 'cr' : ''} g-${m.game}"><div class="green"><div class="wrap">
+    <div class="top"><button data-go="home" aria-label="${tr('Back to home')}">←</button><h1>${gameName(m.game)}${details ? `<small>${details}</small>` : ''}</h1>
       <button data-act="lineup" data-id="${m.id}" aria-label="${tr('Edit players in this match')}">${tr('Edit')}</button><button id="swap" data-act="input" data-v="${input === 'board' ? 'keys' : 'board'}">${input === 'board' ? tr('Keys') : tr('Board')}</button></div>
-    ${middle}${turn}</div></div>${input === 'board' ? boardPad(m) : keypad(m)}</div>`;
+    ${middle}${turn}</div></div>${input === 'board' ? boardPad(m, aims) : keypad(m, aims)}</div>`;
 }
 
 // Each row: name, value, and for comparing players: the number to rank by (lower is better when 'low').
@@ -161,7 +214,24 @@ const CRICKET_ROWS = [
   ['Marks per round', (s) => dec(marksPerRound(s), 2), marksPerRound], ['Best turn (marks)', (s) => some(s.bestRound), (s) => s.bestRound],
   ['Turns with 5+ marks', (s) => s.goodRounds, (s) => s.goodRounds], ['Best leg (darts)', (s) => some(s.bestLeg), (s) => s.bestLeg || null, 'low'],
 ];
-const rowsFor = (game) => (game === 'cricket' ? CRICKET_ROWS : X01_ROWS);
+const BEST_LEG = CRICKET_ROWS[3];
+const EXTRA_ROWS = {
+  elimination: [X01_ROWS[0], X01_ROWS[2], ['Opponents sent to 0', (s) => s.knockouts, (s) => s.knockouts], ['Sent back to 0', (s) => s.knockedOut], BEST_LEG, ['Busts', (s) => s.busts]],
+  shanghai: [['Points per leg', (s) => dec(pointsPerLeg(s)), pointsPerLeg], ['Best score', (s) => some(s.bestScore), (s) => s.bestScore], ['Shanghais', (s) => s.shanghais, (s) => s.shanghais]],
+  clock: [['Numbers per turn', (s) => dec(marksPerRound(s), 2), marksPerRound], BEST_LEG],
+  killer: [['Lives taken per leg', (s) => dec(livesPerLeg(s), 2), livesPerLeg], ['Lives taken', (s) => s.livesTaken, (s) => s.livesTaken]],
+  halve: [['Points per leg', (s) => dec(pointsPerLeg(s)), pointsPerLeg], ['Best score', (s) => some(s.bestScore), (s) => s.bestScore], ['Times halved', (s) => s.halved]],
+};
+const rowsFor = (game) => (game === 'cricket' ? CRICKET_ROWS : EXTRA_ROWS[game] ?? X01_ROWS);
+// The main figure of each game: under the big number, and as the heading of the chart.
+const mainText = (game) => ({
+  cricket: () => [tr('marks per round'), tr('Marks per round by match')], clock: () => [tr('numbers per turn'), tr('Numbers per turn by match')],
+  shanghai: () => [tr('points per leg'), tr('Points per leg by match')], halve: () => [tr('points per leg'), tr('Points per leg by match')],
+  killer: () => [tr('lives taken per leg'), tr('Lives taken per leg by match')],
+}[game] ?? (() => [tr('three-dart average'), tr('Average by match')]))();
+
+// A finished Elimination or Killer match cannot be recounted fairly without one of its players.
+const canRemove = (m, r) => m.players.length > minPlayers(m.game) && !(r.winner !== null && (m.game === 'elimination' || m.game === 'killer'));
 
 function result(id) {
   const m = match(id);
@@ -173,7 +243,7 @@ function result(id) {
   <main class="wrap"><div class="scroll"><table class="st"><thead><tr><th></th>${m.players.map((p) => `<th scope="col">${name(p)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([t, f]) => `<tr><th scope="row">${tr(t)}</th>${r.stats.map((s) => `<td>${f(s)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
     <div class="btns"><button class="go big" data-act="rematch" data-id="${m.id}">${tr('Rematch')}</button><button class="big" data-go="home">${tr('Home')}</button>
-    <button class="link" data-act="reopen" data-id="${m.id}">${tr('Wrong last dart? Undo it')}</button>${m.players.length > 1 ? `<button class="link" data-act="lineup" data-id="${m.id}">${tr('Remove a player from this match')}</button>` : ''}<button class="link" data-act="discard" data-id="${m.id}">${tr('Delete this match')}</button></div></main>`;
+    <button class="link" data-act="reopen" data-id="${m.id}">${tr('Wrong last dart? Undo it')}</button>${canRemove(m, r) ? `<button class="link" data-act="lineup" data-id="${m.id}">${tr('Remove a player from this match')}</button>` : ''}<button class="link" data-act="discard" data-id="${m.id}">${tr('Delete this match')}</button></div></main>`;
 }
 
 function players() {
@@ -194,10 +264,10 @@ function players() {
 }
 
 /* ---------- statistics ---------- */
-const GAME_ORDER = ['501', '301', 'cricket'];
+const GAME_ORDER = ['501', '301', 'cricket', 'elimination', 'shanghai', 'clock', 'killer', 'halve'];
 const PERIODS = { all: 'All time', 30: 'Last 30 days', last10: 'Last 10 matches' };
 const view = { game: null, period: 'all' }; // what the statistics screens are showing
-const figure = (x, game) => dec(x, game === 'cricket' ? 2 : 1);
+const figure = (x, game) => dec(x, ['cricket', 'clock', 'killer'].includes(game) ? 2 : 1);
 
 function filters(who) {
   const theirs = who.flatMap(statsOf).filter((m) => m.finishedAt);
@@ -208,7 +278,7 @@ function filters(who) {
     view.game = theirs.sort((a, b) => b.startedAt - a.startedAt)[0].game;
   }
   const tab = (key, v, text) => `<button id="v${v}" data-act="view" data-k="${key}" data-v="${v}" class="${view[key] === v ? 'on' : ''}" aria-pressed="${view[key] === v}">${text}</button>`;
-  return `<div class="filters"><div class="seg">${games.map((g) => tab('game', g, GAMES[g])).join('')}</div><div class="seg">${['all', '30', 'last10'].map((v) => tab('period', v, tr(PERIODS[v]))).join('')}</div></div>`;
+  return `<div class="filters"><div class="seg games">${games.map((g) => tab('game', g, gameName(g))).join('')}</div><div class="seg">${['all', '30', 'last10'].map((v) => tab('period', v, tr(PERIODS[v]))).join('')}</div></div>`;
 }
 
 const barRow = (labelText, share, value) => `<li><span>${labelText}</span><i><b style="width:${(share * 100).toFixed(1)}%"></b></i><em>${value}</em></li>`;
@@ -223,7 +293,7 @@ function profile(id) {
   const edit = `<div class="btns">${statsOf(id).length ? `<button data-act="wipe" data-id="${id}">${tr('Delete statistics')}</button>` : ''}<button data-act="rename" data-id="${id}">${tr('Rename')}</button><button data-act="remove" data-id="${id}">${tr('Remove player')}</button></div>`;
   const head = `${bar(esc(p.name), 'players')}<main class="wrap">${controls}`;
   if (!controls) return `${head}<p>${p.clearedAt ? tr('Statistics were deleted on {day}. New ones appear after the next finished match.', { day: day(p.clearedAt) }) : tr('No finished matches yet. Statistics appear after the first one.')}</p>${edit}</main>`;
-  if (!s.darts) return `${head}<p style="margin-top:20px">${tr('No {game} matches in this period.', { game: GAMES[g] })}</p>${edit}</main>`;
+  if (!s.darts) return `${head}<p style="margin-top:20px">${tr('No {game} matches in this period.', { game: gameName(g) })}</p>${edit}</main>`;
 
   const form = s.form.slice(-8);
   const thrown = (test) => Object.entries(s.hits).reduce((sum, [c, n]) => sum + (test(c) ? n : 0), 0) / s.darts;
@@ -231,10 +301,10 @@ function profile(id) {
   const rivals = headToHead(statsOf(id), id, g, view.period);
   const rows = [['Matches won', () => tr('{a} of {b}', { a: s.matchesWon, b: s.matches })], ['Legs won', () => tr('{a} of {b}', { a: s.compLegsWon, b: s.compLegs })], ...rowsFor(g).slice(1), ['Darts thrown', () => s.darts]];
   return `${head}
-    <div class="key"><div><strong>${figure(mainFigure(s, g), g)}</strong>${g === 'cricket' ? tr('marks per round') : tr('three-dart average')}</div><div><strong>${pct(s.matches ? s.matchesWon / s.matches : null)}</strong>${tr('matches won')}</div><div><strong>${pct(s.compLegs ? s.compLegsWon / s.compLegs : null)}</strong>${tr('legs won')}</div></div>
+    <div class="key"><div><strong>${figure(mainFigure(s, g), g)}</strong>${mainText(g)[0]}</div><div><strong>${pct(s.matches ? s.matchesWon / s.matches : null)}</strong>${tr('matches won')}</div><div><strong>${pct(s.compLegs ? s.compLegsWon / s.compLegs : null)}</strong>${tr('legs won')}</div></div>
     ${form.length ? `<h2>${tr('Form')}</h2><p class="form">${form.map((w) => `<span class="${w ? 'w' : ''}">${w ? tr('W') : tr('L')}</span>`).join('')}</p>
       <p>${s.streak > 1 ? tr('{n} wins in a row now. ', { n: s.streak }) : ''}${s.bestStreak > 1 ? tr('Best run: {n} wins in a row.', { n: s.bestStreak }) : tr('No winning run yet.')} ${tr('Latest match on the right.')}</p>` : ''}
-    ${s.trend.length > 1 ? `<h2>${g === 'cricket' ? tr('Marks per round by match') : tr('Average by match')}</h2><p class="read" id="trendread" aria-live="polite"></p><div class="trend" id="trend" tabindex="0" role="img" aria-label="${tr('Line chart by match. The same values are in the match list below.')}"></div>` : ''}
+    ${s.trend.length > 1 ? `<h2>${mainText(g)[1]}</h2><p class="read" id="trendread" aria-live="polite"></p><div class="trend" id="trend" tabindex="0" role="img" aria-label="${tr('Line chart by match. The same values are in the match list below.')}"></div>` : ''}
     <h2>${tr('In numbers')}</h2><table class="st"><tbody>${rows.map(([t, f]) => `<tr><th scope="row">${tr(t)}</th><td>${f(s)}</td></tr>`).join('')}</tbody></table>
     ${doubles.length ? `<h2>${tr('Doubles')}</h2><p>${tr('How often a dart at each finishing double won the leg.')}</p><ul class="bars">${doubles.map(([d, [tries, hit]]) => barRow(d === '25' ? 'Bull' : `D${d}`, hit / tries, tr('{a} of {b}', { a: hit, b: tries }))).join('')}</ul>` : ''}
     <h2>${tr('Where the darts land')}</h2><p class="read" id="mapread" aria-live="polite">${tr('Tap the board for the count. Stronger colour means more darts.')}</p>
@@ -250,7 +320,7 @@ function compare() {
   const controls = filters(everyone);
   const g = view.game;
   const list = controls ? everyone.map((id) => ({ id, s: careerStats(statsOf(id), id, g, view.period) })).filter((x) => x.s.darts).sort((a, b) => mainFigure(b.s, g) - mainFigure(a.s, g)) : [];
-  if (!list.length) return `${bar(tr('Compare players'), 'players')}<main class="wrap">${controls}<p style="margin-top:20px">${controls ? tr('No {game} matches in this period.', { game: GAMES[g] }) : tr('No finished matches yet.')}</p></main>`;
+  if (!list.length) return `${bar(tr('Compare players'), 'players')}<main class="wrap">${controls}<p style="margin-top:20px">${controls ? tr('No {game} matches in this period.', { game: gameName(g) }) : tr('No finished matches yet.')}</p></main>`;
   const top = mainFigure(list[0].s, g) || 1;
   const rate = (a, b) => (b ? a / b : null);
   const rows = [
@@ -265,7 +335,7 @@ function compare() {
     return `<tr><th scope="row">${tr(t)}</th>${list.map((x, i) => `<td class="${best !== null && !tie && v[i] === best ? 'best' : ''}">${show(x.s)}</td>`).join('')}</tr>`;
   };
   return `${bar(tr('Compare players'), 'players')}<main class="wrap">${controls}
-    <h2>${g === 'cricket' ? tr('Marks per round') : tr('Three-dart average')}</h2>
+    <h2>${tr(rowsFor(g)[0][0])}</h2>
     <ul class="bars rank">${list.map((x) => `<li><button class="link" data-go="player-${x.id}">${name(x.id)}</button><i><b style="width:${((mainFigure(x.s, g) / top) * 100).toFixed(1)}%"></b></i><em>${figure(mainFigure(x.s, g), g)}</em></li>`).join('')}</ul>
     <h2>${tr('Side by side')}</h2>${list.length > 1 ? `<p>${tr('The best value in a row is marked with ★.')}</p>` : ''}
     <div class="scroll"><table class="st"><thead><tr><th></th>${list.map((x) => `<th scope="col">${name(x.id)}</th>`).join('')}</tr></thead><tbody>${rows.map(cells).join('')}</tbody></table></div>
@@ -399,12 +469,12 @@ function throwDart(code, pin = null) {
   if (r.winner !== null) m.finishedAt = Date.now();
   persist();
   const next = r.winner !== null ? tr('{name} wins', { name: player(m.players[r.winner])?.name }) : r.leg.turn.length ? dartName(code)
-    : (r.lastTurn.bust ? tr('Bust. ') : '') + tr('{name} to throw, {n}', { name: player(m.players[r.leg.cur])?.name, n: r.leg.score[r.leg.cur] });
+    : (r.lastTurn.bust ? tr('Bust. ') : '') + tr('{name} to throw, {n}', { name: player(m.players[r.leg.cur])?.name, n: shown(m, r.leg, r.leg.cur) });
   $('#say').textContent = next;
   if (r.winner !== null) { history.replaceState(null, '', `#result-${id}`); render(); window.scrollTo(0, 0); } else render();
 }
 function startMatch(from) {
-  const m = { id: store.newId(), game: from.game, players: [...from.players], legs: from.legs, doubleOut: from.doubleOut, darts: [], startedAt: Date.now(), finishedAt: null };
+  const m = { id: store.newId(), game: from.game, players: [...from.players], legs: from.legs, doubleOut: from.doubleOut, ...(from.game === 'shanghai' ? { rounds: from.rounds ?? 7 } : {}), darts: [], startedAt: Date.now(), finishedAt: null };
   data.matches.push(m);
   persist();
   navigator.storage?.persist?.().catch(() => {});
@@ -445,6 +515,7 @@ async function importFile(file) {
 const actions = {
   view: (b) => { view[b.dataset.k] = b.dataset.v; render(); },
   game: (b) => setPref({ game: b.dataset.v }),
+  rounds: (b) => setPref({ rounds: Number(b.dataset.v) }),
   out: (b) => setPref({ doubleOut: !!b.dataset.v }),
   legs: (b) => setPref({ legs: Math.min(50, Math.max(1, setup().legs + Number(b.dataset.v))) }),
   unpick: (b) => {
@@ -468,8 +539,8 @@ const actions = {
     pins.pop(); persist(); $('#say').textContent = tr('{dart} removed', { dart: dartName(d) }); render(); },
   lineup: (b) => {
     const m = match(b.dataset.id), r = replay(m);
-    const rows = m.players.map((id, i) => `<li><span>${name(id)}</span>${m.players.length > 1 && i !== r.winner ? `<button type="button" data-act="takeout" data-id="${m.id}" data-v="${i}" aria-label="${tr('Remove {name} from this match', { name: name(id) })}">${tr('Remove')}</button>` : ''}</li>`).join('');
-    ask({ title: tr('Players in this match'), body: `<ul class="rows">${rows}</ul>${m.players.length > 1 ? '' : `<p class="note">${tr('To drop this match, go back and choose Discard.')}</p>`}`, no: tr('Close') });
+    const rows = m.players.map((id, i) => `<li><span>${name(id)}</span>${canRemove(m, r) && i !== r.winner ? `<button type="button" data-act="takeout" data-id="${m.id}" data-v="${i}" aria-label="${tr('Remove {name} from this match', { name: name(id) })}">${tr('Remove')}</button>` : ''}</li>`).join('');
+    ask({ title: tr('Players in this match'), body: `<ul class="rows">${rows}</ul>${canRemove(m, r) ? '' : `<p class="note">${tr('To drop this match, go back and choose Discard.')}</p>`}`, no: tr('Close') });
   },
   takeout: (b) => {
     const m = match(b.dataset.id), i = Number(b.dataset.v), id = m.players[i];
@@ -478,8 +549,9 @@ const actions = {
     const rest = m.players.map((_, j) => j).filter((j) => j !== i);
     const notes = [threw ? tr('Their darts in this match are deleted, and this cannot be undone.') : tr('They have not thrown yet, so nothing else changes.')];
     if (now.legsWon[i]) notes.push(now.legsWon[i] === 1 ? tr('The leg they won is dropped.') : tr('The legs they won are dropped.'));
-    if (rest.some((j, k) => now.legsWon[j] > then.legsWon[k])) notes.push(tr('In Cricket, a leg that was only won against them is dropped too.'));
+    if (rest.some((j, k) => now.legsWon[j] > then.legsWon[k])) notes.push(tr('A leg that was only won because of them is dropped too.'));
     else if (m.game === 'cricket' && rest.some((j, k) => now.leg.score[j] !== then.leg.score[k]) && then.winner === now.winner) notes.push(tr('Cricket points that only counted because of them are taken off.'));
+    if (threw && (m.game === 'elimination' || m.game === 'killer')) notes.push(tr('The scores are worked out again without them, so they can change.'));
     if (then.winner !== null && now.winner === null) notes.push(tr('{name} then wins the match.', { name: name(next.players[then.winner]) }));
     if (next.players.length === 1) notes.push(tr('Only one player is left, so the match becomes solo practice.'));
     ask({

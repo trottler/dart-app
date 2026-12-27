@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { replay, parseDart, careerStats, average, marksPerRound, checkoutRate, finishes, first9, headToHead, matchesFor, withoutPlayer } from '../web/engine.js';
+import { replay, parseDart, careerStats, average, marksPerRound, checkoutRate, finishes, first9, headToHead, matchesFor, withoutPlayer, goals, GAMES } from '../web/engine.js';
 
 const m = (game, n, darts, o = {}) => ({
   id: 'test', game: String(game), players: 'abcdefgh'.slice(0, n).split(''), legs: 1, doubleOut: true,
@@ -237,4 +237,101 @@ test('taking out any player never misreads a random match', () => {
       if (full.leg.cur !== out) assert.equal(x.players[r.leg.cur], g.players[full.leg.cur]);
     }
   }
+});
+
+test('elimination: exact 301, busts, and sending opponents back', () => {
+  let r = replay(m('elimination', 3, 'S20 S20 S20 ' + 'T20 S5 M ' + 'D20 S20 S5')); // b lands on 60, c on 65
+  assert.deepEqual(r.leg.score, [0, 0, 65]);
+  assert.deepEqual([r.stats[1].knockouts, r.stats[2].knockouts, r.stats[0].knockedOut, r.stats[1].knockedOut], [1, 1, 1, 1]);
+  r = replay(m('elimination', 2, MISS + MISS));
+  assert.deepEqual([r.stats[0].knockouts, r.stats[1].knockouts], [0, 0], 'being level at 0 costs nothing');
+  const to = x3('T20') + MISS + 'T20 S20 M ' + MISS; // a at 260
+  r = replay(m('elimination', 2, to + 'S1 T20'));
+  assert.deepEqual([r.leg.score[0], r.leg.cur, r.lastTurn.bust], [260, 1, true]);
+  r = replay(m('elimination', 2, to + 'S1 D20'));
+  assert.deepEqual([r.winner, r.stats[0].bestLeg, r.stats[0].points], [0, 8, 301]);
+  assert.deepEqual(goals({ game: 'elimination' }, replay(m('elimination', 2, 'T20 T20 M S20 T20')).leg), ['D20']);
+});
+
+test('shanghai: only the round counts, instant win, and tie-break', () => {
+  let r = replay(m('shanghai', 2, 'S1 D1 T20 ' + 'S1 S2 M ' + 'T2 M M'));
+  assert.deepEqual([r.leg.score, r.leg.round], [[9, 1], 1]);
+  r = replay(m('shanghai', 2, MISS + 'T1 S1 M ' + 'D2 T2 S2'));
+  assert.deepEqual([r.winner, r.stats[0].shanghais, r.lastTurn.shanghai], [0, 1, true]);
+  const zeros = MISS.repeat(2 * 6);
+  assert.equal(replay(m('shanghai', 2, zeros + MISS + 'S7 M M')).winner, 1);
+  // Three players: a and b level, c behind. Only a and b throw again, at the 7.
+  const level = MISS.repeat(3 * 6) + 'S7 M M ' + 'S7 M M ' + MISS;
+  r = replay(m('shanghai', 3, level));
+  assert.deepEqual([r.winner, r.leg.cur, r.leg.in], [null, 0, [0, 1]]);
+  r = replay(m('shanghai', 3, level + MISS + MISS + MISS + 'D7'));
+  assert.deepEqual([r.winner, r.leg.cur, r.leg.score], [null, 1, [7, 21, 0]]);
+  assert.equal(replay(m('shanghai', 3, level + MISS + MISS + MISS + 'D7 M M')).winner, 1);
+  assert.equal(replay(m('shanghai', 1, MISS.repeat(7))).winner, 0, 'alone: over after the last round');
+  assert.equal(replay(m('shanghai', 1, MISS.repeat(7), { rounds: 20 })).leg.round, 7);
+});
+
+test('around the clock: in order, then the bull', () => {
+  const upTo20 = Array.from({ length: 20 }, (_, i) => `S${i + 1}`).join(' ');
+  let r = replay(m('clock', 1, 'S2 T1 S1'));
+  assert.deepEqual([r.leg.score[0], r.stats[0].marks], [1, 1]);
+  assert.equal(replay(m('clock', 1, upTo20 + ' S20')).winner, null);
+  r = replay(m('clock', 1, upTo20 + ' S25'));
+  assert.deepEqual([r.winner, r.stats[0].bestLeg], [0, 21]);
+});
+
+test('halve-it: hits add up, a blank turn halves and rounds up', () => {
+  let r = replay(m('halve', 1, 'S20 T20 S5 ' + 'S20 S1 M '));
+  assert.deepEqual([r.leg.score[0], r.lastTurn.halved, r.leg.round], [40, true, 2]);
+  r = replay(m('halve', 1, 'S20 M M ' + 'D25 D1 T1 ' + 'S19 M M ' + MISS));
+  assert.equal(r.leg.score[0], Math.ceil((20 + 52 + 19) / 2));
+  r = replay(m('halve', 1, 'S20 M M ' + MISS.repeat(8)));
+  assert.deepEqual([r.winner, r.stats[0].bestScore, r.stats[0].halved], [0, 1, 8]);
+});
+
+test('killer: numbers, becoming a killer, lives and the last one standing', () => {
+  const numbers = 'S5 M D5 S25 S9 T14 '; // a: 5; b misses, 5 is taken, no bull, then 9; c: 14
+  let r = replay(m('killer', 3, numbers));
+  assert.deepEqual([r.leg.number, r.leg.cur, r.stats[1].darts], [[5, 9, 14], 0, 0]);
+  r = replay(m('killer', 3, numbers + 'D9 D5 D9'));
+  assert.deepEqual([r.leg.lives, r.leg.killer], [[3, 2, 3], [true, false, false]]);
+  r = replay(m('killer', 3, numbers + 'D5 D5 S9'));
+  assert.deepEqual(r.leg.lives, [2, 3, 3], 'a killer pays for their own double');
+  r = replay(m('killer', 3, numbers + 'D5 D9 D9 ' + MISS + MISS + 'D9'));
+  assert.deepEqual(r.leg.in, [0, 2]);
+  r = replay(m('killer', 3, numbers + 'D5 D9 D9 ' + MISS + MISS + 'D9 D14 D14 ' + MISS));
+  assert.equal(r.leg.cur, 0, 'c throws straight after a, then a again');
+});
+
+test('killer: whoever is left wins, even on a killer\u2019s own mistake', () => {
+  const g = m('killer', 2, 'S5 S9 ' + 'D5 D9 D9 ' + MISS + 'D9', { legs: 2 });
+  assert.deepEqual([replay(g).legsWon, replay(g).leg.cur], [[1, 0], 1]);
+  assert.deepEqual(replay(m('killer', 2, 'S5 S9 ' + 'D5 D5 D5 ' + MISS + 'D5')).winner, 1);
+});
+
+test('taking out a player works at any point in every game', () => {
+  let seed = 11; const rnd = (k) => (seed = (seed * 48271) % 2147483647) % k;
+  for (const game of Object.keys(GAMES)) for (let i = 0; i < 60; i++) {
+    const n = 3 + rnd(3), g = m(game, n, '', { legs: 3 });
+    for (let d = rnd(150); d > 0; d--) {
+      const r = replay(g);
+      if (r.winner !== null) break;
+      const aims = goals(g, r.leg);
+      g.darts.push(aims.length && rnd(2) ? aims[rnd(aims.length)] : 'SDT'[rnd(3)] + (1 + rnd(20)));
+    }
+    const full = replay(g);
+    if (full.winner !== null) continue;
+    const out = rnd(n), [x, r] = drop(g, out);
+    assert.equal(r.used, x.darts.length, game);
+    assert.equal(x.players.length, n - 1);
+    r.legsWon.forEach((w, j) => assert.ok(w <= full.legsWon[j >= out ? j + 1 : j] + 1, `${game}: legs`));
+    if (game === 'killer' && r.legNumber === full.legNumber && full.leg.number.every((v) => v !== null)) {
+      assert.deepEqual(r.leg.number, full.leg.number.filter((_, j) => j !== out), 'everyone keeps their number');
+    }
+  }
+});
+
+test('career figures of the new games', () => {
+  const s = careerStats([m('halve', 2, 'S20 M M ' + MISS.repeat(17))], 'a', 'halve');
+  assert.deepEqual([s.matches, s.matchesWon, s.trend[0].value], [1, 1, 1]);
 });
