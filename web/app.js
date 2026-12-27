@@ -85,8 +85,16 @@ const rules = {
 };
 const optionPick = (id, act, v, on, text) => `<button id="${id}" data-act="${act}" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}">${text}</button>`;
 
+/** Saved players who can still join the match being set up, those who played last first. */
+function savedPlayers(lineup) {
+  if (lineup.length >= 8) return [];
+  const last = (p) => data.matches.reduce((t, m) => (m.players.includes(p.id) ? Math.max(t, m.startedAt) : t), 0);
+  return active().filter((p) => !lineup.includes(p.id)).map((p) => [last(p), p]).sort((a, b) => b[0] - a[0] || a[1].name.localeCompare(b[1].name)).map(([, p]) => p);
+}
+
 function newMatch() {
   const s = setup();
+  const saved = savedPlayers(s.players);
   const tooFew = s.players.length < minPlayers(s.game);
   const gameButtons = (list) => list.map((g) => optionPick(`g${g}`, 'game', g, s.game === g, gameName(g))).join('');
   return `${bar(tr('New match'))}<main class="wrap">
@@ -96,7 +104,8 @@ function newMatch() {
     ${rules[s.game] ? `<p class="note rule">${rules[s.game]()}</p>` : ''}
     <h2>${tr('Players')}</h2>
     ${s.players.length ? `<ol class="rows lineup">${s.players.map((id, i) => `<li><span><i>${i + 1}</i>${name(id)}</span><button data-act="unpick" data-id="${id}" aria-label="${tr('Remove {name} from this match', { name: name(id) })}">${tr('Remove')}</button></li>`).join('')}</ol>
-      <p class="note">${tr('The first player throws first, and the start moves on each leg.')}</p>` : `<p class="note">${tr('Type the name of everyone who is playing, in throwing order.')}</p>`}
+      <p class="note">${tr('The first player throws first, and the start moves on each leg.')}</p>` : `<p class="note">${saved.length ? tr('Tap saved players or type new names, in throwing order.') : tr('Type the name of everyone who is playing, in throwing order.')}</p>`}
+    ${saved.length ? `<div class="saved" role="group" aria-label="${tr('Saved players')}">${saved.map((p) => `<button data-act="pick" data-id="${p.id}" aria-label="${tr('Add {name} to this match', { name: name(p.id) })}"><b aria-hidden="true">+</b><span>${name(p.id)}</span></button>`).join('')}</div>` : ''}
     <form class="add" data-form="add" data-pick="1"><input type="text" id="newname" maxlength="20" placeholder="${tr('Player name')}" aria-label="${tr('Player name')}" autocomplete="off"><button>${tr('Add')}</button></form>
     <p class="note" role="alert">${esc(notice)}</p>
     ${s.players.length > 1 ? `<button data-act="shuffle">${tr('Shuffle order')}</button>` : ''}
@@ -518,6 +527,11 @@ const actions = {
   rounds: (b) => setPref({ rounds: Number(b.dataset.v) }),
   out: (b) => setPref({ doubleOut: !!b.dataset.v }),
   legs: (b) => setPref({ legs: Math.min(50, Math.max(1, setup().legs + Number(b.dataset.v))) }),
+  pick: (b) => {
+    const { players: lineup } = setup(), id = b.dataset.id;
+    notice = '';
+    if (!lineup.includes(id) && lineup.length < 8) setPref({ players: [...lineup, id] });
+  },
   unpick: (b) => {
     const id = b.dataset.id;
     notice = '';

@@ -15,6 +15,7 @@ const DE = {
   Game: 'Spielart', Remove: 'Entfernen', 'Remove {name} from this match': '{name} aus diesem Spiel entfernen',
   'The first player throws first, and the start moves on each leg.': 'Wer oben steht, beginnt. Der Anwurf wechselt mit jedem Leg.',
   'Type the name of everyone who is playing, in throwing order.': 'Gib die Namen aller Mitspieler in Wurfreihenfolge ein.',
+  'Tap saved players or type new names, in throwing order.': 'Tippe gespeicherte Spieler an oder gib neue Namen ein, in Wurfreihenfolge.', 'Saved players': 'Gespeicherte Spieler', 'Add {name} to this match': '{name} zu diesem Spiel hinzufügen',
   'Player name': 'Name', Add: 'Hinzufügen', 'Shuffle order': 'Reihenfolge mischen', 'Legs to win': 'Legs zum Sieg', 'Fewer legs': 'Weniger Legs', 'More legs': 'Mehr Legs',
   'Double out': 'Double Out', 'Straight out': 'Straight Out', 'Start solo practice': 'Training allein starten', 'Start match': 'Spiel starten', 'Add a player to start': 'Erst Spieler hinzufügen',
   '{name} is already in this match.': '{name} ist schon in diesem Spiel dabei.', 'A match can have up to 8 players.': 'Ein Spiel kann höchstens 8 Spieler haben.', '{name} is already on the list.': '{name} steht schon auf der Liste.',

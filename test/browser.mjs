@@ -57,7 +57,12 @@ assert.match(await text('.win h1'), /Alex wins/);
 
 // Cricket, three players
 await p.click('main >> text=Home'); await p.click('text=New match'); await p.click('#gcricket'); await p.click('#less');
-assert.equal(await p.locator('.lineup li').count(), 0, 'a new match starts without earlier players'); assert.ok(!(await p.innerText('main')).includes('Alex'));
+assert.equal(await p.locator('.lineup li').count(), 0, 'nobody is in a new match until picked');
+// Saved players can be tapped, taken out again, and are only offered while they are not in the match
+assert.deepEqual(await p.locator('.saved span').allInnerTexts(), ['Alex', 'Sam']); await shot('saved'); await p.click('.saved >> text=Sam');
+assert.deepEqual(await p.locator('.saved span').allInnerTexts(), ['Alex']); assert.match(await text('.lineup li'), /Sam/);
+await p.click('.saved >> text=Alex'); assert.equal(await p.locator('.saved').count(), 0); assert.equal(await p.locator('.lineup li').count(), 2);
+for (const n of ['Sam', 'Alex']) await p.click(`[aria-label="Remove ${n} from this match"]`); assert.equal(await p.locator('.saved button').count(), 2);
 await p.fill('#newname', 'ALEX'); await p.click('.add button'); assert.match(await text('[role=alert]'), /saved player/); await p.fill('#newname', 'Sam'); await p.click('.add button');
 for (const n of ['Kim', 'Oops']) { await p.fill('#newname', n); await p.click('.add button'); }
 assert.equal(await p.locator('.lineup li').count(), 4); await shot('setup'); await p.click('[aria-label="Remove Oops from this match"]'); assert.equal(await p.locator('.lineup li').count(), 3); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('dart-scoring.v1')).players.length), 3, 'a mistyped name does not linger');
