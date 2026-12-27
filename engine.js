@@ -5,7 +5,13 @@
 // "S25" outer bull, "D25" inner bull, "M" miss.
 
 export const TARGETS = [20, 19, 18, 17, 16, 15, 25];
-export const GAMES = { 501: '501', 301: '301', cricket: 'Cricket' };
+export const GAMES = { 501: '501', 301: '301', cricket: 'Cricket', elimination: 'Elimination', shanghai: 'Shanghai', clock: 'Around the Clock', killer: 'Killer', halve: 'Halve-It' };
+export const isX01 = (game) => game === '501' || game === '301';
+export const minPlayers = (game) => (game === 'killer' ? 2 : 1);
+export const ELIMINATION_GOAL = 301;
+export const LIVES = 3; // Killer
+export const HALVE_TARGETS = [20, 'D', 19, 'T', 18, 17, 16, 15, 25]; // 'D' any double, 'T' any treble
+export const roundsOf = (match) => (match.game === 'halve' ? HALVE_TARGETS.length : match.game === 'shanghai' ? match.rounds ?? 7 : 0);
 
 export function parseDart(code) {
   if (code === 'M') return { code, mult: 0, num: 0, value: 0 };
@@ -30,23 +36,29 @@ const emptyStats = () => ({
   t60: 0, t100: 0, t140: 0, t180: 0,
   first9Points: 0, first9Darts: 0, bestTurn: 0, busts: 0,
   bestRound: 0, goodRounds: 0, // Cricket: most marks in a turn, and turns with five or more
+  knockouts: 0, knockedOut: 0, // Elimination: opponents sent back to 0, and times sent back
+  shanghais: 0, halved: 0, livesTaken: 0, bestScore: 0,
   hits: {}, // darts by segment, such as { T20: 12, M: 3 }
   doubles: {}, // darts at a finishing double and how many won the leg, such as { 20: [8, 3] }
 });
 
 /**
- * match: { game, players: [id], legs, doubleOut, darts: [code], starts? }
+ * match: { game, players: [id], legs, doubleOut, darts: [code], rounds?, starts? }
+ * rounds: Shanghai only, 7 unless given.
  * starts: who began each leg so far, only needed after a player was taken out.
  * Without it the start moves on by one player each leg.
  */
 export function replay(match) {
   const n = match.players.length;
   const cricket = match.game === 'cricket';
-  const start = cricket ? 0 : Number(match.game);
+  const x01 = isX01(match.game);
+  const rounds = roundsOf(match); // games in which everyone throws the same number of turns
+  const start = x01 ? Number(match.game) : 0;
   const stats = match.players.map(emptyStats);
   const legsWon = Array(n).fill(0);
   const legWinners = [];
-  const starts = [], throwers = []; // who began each leg; who threw each dart, and in which leg
+  const starts = [], throwers = []; // who began each leg; for each dart: who threw it, in which leg, in which turn, and whether it was for a Killer number
+  let turnNo = 0;
   let leg, winner = null, lastTurn = null, used = 0;
 
   const newLeg = () => {
@@ -57,12 +69,21 @@ export function replay(match) {
       cur: first, first, turn: [], turnStart: start, turnMarks: 0,
       score: Array(n).fill(start), darts: Array(n).fill(0),
       marks: match.players.map(() => Object.fromEntries(TARGETS.map((t) => [t, 0]))),
+      in: match.players.map((_, i) => i), // who still throws: not those out in Killer, or beaten before a tie-break
+      round: 0, turns: Array(n).fill(0), hurt: [],
+      number: Array(n).fill(null), killer: Array(n).fill(false), lives: Array(n).fill(LIVES),
     };
   };
-  const endTurn = (bust) => {
+  const after = (p) => { for (let k = 1; k <= n; k++) if (leg.in.includes((p + k) % n)) return (p + k) % n; return p; };
+  const pass = () => { leg.cur = after(leg.cur); leg.turnStart = leg.score[leg.cur]; };
+  const endTurn = (bust, extra = {}) => {
     const p = leg.cur;
-    const total = bust ? 0 : cricket ? leg.score[p] - leg.turnStart : leg.turnStart - leg.score[p];
-    if (!cricket) {
+    const total = bust ? 0 : x01 ? leg.turnStart - leg.score[p] : leg.score[p] - leg.turnStart;
+    if (match.game === 'elimination') {
+      stats[p].points += total;
+      stats[p].bestTurn = Math.max(stats[p].bestTurn, total);
+      if (bust) stats[p].busts++;
+    } else if (x01) {
       stats[p].points += total;
       stats[p].bestTurn = Math.max(stats[p].bestTurn, total);
       if (bust) stats[p].busts++;
@@ -71,32 +92,101 @@ export function replay(match) {
       else if (total >= 140) stats[p].t140++;
       else if (total >= 100) stats[p].t100++;
       else if (total >= 60) stats[p].t60++;
-    } else {
+    } else if (cricket) {
       stats[p].bestRound = Math.max(stats[p].bestRound, leg.turnMarks);
       if (leg.turnMarks >= 5) stats[p].goodRounds++;
     }
-    lastTurn = { player: p, darts: leg.turn, total, bust };
-    leg.cur = (p + 1) % n;
+    lastTurn = { player: p, darts: leg.turn, total, bust, hurt: leg.hurt, ...extra };
     leg.turn = [];
+    leg.hurt = [];
     leg.turnMarks = 0;
-    leg.turnStart = leg.score[leg.cur];
+    turnNo++;
+    pass();
   };
-  const endLeg = () => {
-    const p = leg.cur;
+  const endLeg = (p = leg.cur, open = true) => { // open: the last turn has not been closed yet
     const s = stats[p];
-    if (!cricket) {
+    if (x01) {
       s.bestCheckout = Math.max(s.bestCheckout, leg.turnStart);
       if (match.doubleOut) s.doubleOuts++;
     }
     s.legsWon++;
     if (!s.bestLeg || leg.darts[p] < s.bestLeg) s.bestLeg = leg.darts[p];
     stats.forEach((x) => x.legsPlayed++);
+    if (rounds) stats.forEach((x, i) => { x.points += leg.score[i]; x.bestScore = Math.max(x.bestScore, leg.score[i]); });
     legsWon[p]++;
-    endTurn(false);
+    if (open) endTurn(false);
     legWinners.push(p);
     lastTurn.wonLeg = true;
+    lastTurn.winner = p;
     if (legsWon[p] >= match.legs) winner = p;
     else newLeg();
+  };
+
+  // Shanghai and Halve-It: the leg is decided once everyone has thrown the last round.
+  // Those level at the top then throw at the last target again until one is ahead.
+  const endRoundTurn = () => {
+    const p = leg.cur, extra = {};
+    if (match.game === 'halve' && !leg.turnMarks && leg.round < rounds) {
+      extra.halved = leg.score[p] > 0;
+      if (extra.halved) stats[p].halved++;
+      leg.score[p] = Math.ceil(leg.score[p] / 2);
+      extra.left = leg.score[p];
+      leg.turnStart = leg.score[p];
+    }
+    endTurn(false, extra);
+    leg.turns[p]++;
+    if (!leg.in.every((i) => leg.turns[i] > leg.round)) return;
+    leg.round++;
+    if (leg.round < rounds) return;
+    const best = Math.max(...leg.in.map((i) => leg.score[i]));
+    leg.in = leg.in.filter((i) => leg.score[i] === best);
+    if (leg.in.length === 1) endLeg(leg.in[0], false);
+    else { leg.cur = p; pass(); }
+  };
+
+  const extraGames = {
+    elimination(d, p) {
+      const now = leg.score[p] + d.value;
+      if (now > ELIMINATION_GOAL) { leg.score[p] = leg.turnStart; return endTurn(true); }
+      leg.score[p] = now;
+      if (d.value) leg.score.forEach((x, i) => {
+        if (i === p || x !== now) return;
+        leg.score[i] = 0;
+        leg.hurt.push(i);
+        stats[p].knockouts++;
+        stats[i].knockedOut++;
+      });
+      if (now === ELIMINATION_GOAL) endLeg();
+      else if (leg.turn.length === 3) endTurn(false);
+    },
+    clock(d, p) {
+      if (d.num === clockTarget(leg.score[p])) { leg.score[p]++; stats[p].marks++; }
+      if (leg.score[p] === 21) endLeg();
+      else if (leg.turn.length === 3) endTurn(false);
+    },
+    shanghai(d, p) {
+      const target = roundTarget(match, leg.round);
+      if (d.num === target) leg.score[p] += d.value;
+      const all = ['S', 'D', 'T'].every((m) => leg.turn.includes(m + target));
+      if (all) { stats[p].shanghais++; endLeg(); lastTurn.shanghai = true; } else if (leg.turn.length === 3) endRoundTurn();
+    },
+    halve(d, p) {
+      const target = roundTarget(match, leg.round);
+      if (target === 'D' ? d.mult === 2 : target === 'T' ? d.mult === 3 : d.num === target) { leg.score[p] += d.value; leg.turnMarks++; }
+      if (leg.turn.length === 3) endRoundTurn();
+    },
+    killer(d, p) {
+      const hit = d.mult === 2 ? leg.number.indexOf(d.num) : -1;
+      if (hit === p && !leg.killer[p]) leg.killer[p] = true;
+      else if (hit >= 0 && leg.killer[p] && leg.lives[hit]) { // a killer who hits their own double pays for it
+        leg.lives[hit]--;
+        leg.hurt.push(hit);
+        if (hit !== p) stats[p].livesTaken++;
+        if (!leg.lives[hit]) leg.in = leg.in.filter((i) => i !== hit);
+      }
+      if (leg.in.length === 1) endLeg(leg.in[0]);
+      else if (leg.turn.length === 3 || !leg.lives[p]) endTurn(false);
+    },
   };
 
   newLeg();
@@ -105,13 +195,21 @@ export function replay(match) {
     const d = parseDart(code);
     const p = leg.cur;
     used++;
-    throwers.push([p, legWinners.length]);
+    const forNumber = match.game === 'killer' && leg.number[p] === null;
+    throwers.push([p, legWinners.length, turnNo, forNumber]);
+    if (forNumber) { // not a scoring dart, so it stays out of the statistics
+      const free = d.num >= 1 && d.num <= 20 && !leg.number.includes(d.num);
+      lastTurn = { player: p, darts: [code], total: 0, bust: false, hurt: [], ...(free ? { number: d.num } : { again: true }) };
+      if (free) { leg.number[p] = d.num; turnNo++; pass(); }
+      continue;
+    }
     stats[p].darts++;
     leg.darts[p]++;
     leg.turn.push(code);
     stats[p].hits[code] = (stats[p].hits[code] || 0) + 1;
 
-    if (cricket) {
+    if (extraGames[match.game]) extraGames[match.game](d, p);
+    else if (cricket) {
       const mine = leg.marks[p];
       if (d.num in mine) {
         const closing = Math.min(3 - mine[d.num], d.mult);
@@ -153,12 +251,70 @@ export function replay(match) {
       }
     }
   }
-  return { leg, legsWon, legNumber: legWinners.length + (winner === null ? 1 : 0), legWinners, lastTurn, winner, stats, used, starts, throwers };
+  return { leg, legsWon, legNumber: legWinners.length + (winner === null ? 1 : 0), legWinners, lastTurn, winner, stats, used, starts, throwers, turnNo };
+}
+
+/** Around the Clock: the number to hit after `done` hits, 1 to 20 and then the bull. */
+export const clockTarget = (done) => (done >= 20 ? 25 : done + 1);
+/** Shanghai and Halve-It: what counts in a round, counted from 0. A tie-break repeats the last target. */
+export function roundTarget(match, round) {
+  const at = Math.min(round, roundsOf(match) - 1);
+  return match.game === 'halve' ? HALVE_TARGETS[at] : at + 1;
+}
+
+/** The segments the player should aim at now, for lighting them up on the board. */
+export function goals(match, leg) {
+  const p = leg.cur, all = (n) => (n === 25 ? ['S25', 'D25'] : [`S${n}`, `D${n}`, `T${n}`]);
+  if (match.game === 'clock') return all(clockTarget(leg.score[p]));
+  if (match.game === 'shanghai' || match.game === 'halve') {
+    const t = roundTarget(match, leg.round);
+    return typeof t === 'number' ? all(t) : ALL_DARTS.filter((d) => d.code[0] === t).map((d) => d.code);
+  }
+  if (match.game === 'elimination') {
+    const gaps = [ELIMINATION_GOAL, ...leg.score.filter((_, i) => i !== p)].map((x) => x - leg.score[p]);
+    return ALL_DARTS.filter((d) => gaps.includes(d.value)).map((d) => d.code);
+  }
+  if (match.game === 'killer' && leg.number[p] !== null) {
+    return leg.killer[p] ? leg.in.filter((i) => i !== p).map((i) => `D${leg.number[i]}`) : [`D${leg.number[p]}`];
+  }
+  return [];
+}
+
+/**
+ * Elimination and Killer: without one player, a turn can end sooner or later than it did, and
+ * someone who was out can be back in. So the turns are played again one by one, and
+ * darts that were never thrown count as misses.
+ */
+function replayTurns(match, turns) {
+  const darts = [];
+  const now = () => replay({ ...match, darts });
+  for (const t of turns) {
+    let r = now();
+    if (r.winner !== null) break;
+    if (!r.leg.in.includes(t.player)) continue;
+    while (r.leg.cur !== t.player) { darts.push('M'); r = now(); }
+    const turn = r.turnNo;
+    const same = () => r.winner === null && r.turnNo === turn;
+    for (const code of t.darts) { if (!same()) break; darts.push(code); r = now(); }
+    if (t.done && !t.forNumber) while (same()) { darts.push('M'); r = now(); }
+  }
+  return darts;
+}
+function turnsOf(match, before, leg, out) {
+  const turns = new Map();
+  before.throwers.forEach(([p, l, no, forNumber], i) => {
+    if (l !== leg || p === out) return;
+    const t = turns.get(no) ?? { player: p > out ? p - 1 : p, darts: [], forNumber, done: no < before.turnNo };
+    t.darts.push(match.darts[i]);
+    turns.set(no, t);
+  });
+  // Of the throws for a number, only the one that counted is kept.
+  return [...turns.values()].filter((t) => t.done || !t.forNumber).map((t) => (t.forNumber ? { ...t, darts: t.darts.slice(-1) } : t));
 }
 
 /**
  * The match as if player number `out` had never joined: { players, darts, starts }.
- * Legs they won are dropped, and so is a Cricket leg that is no longer won without them.
+ * Legs they won are dropped, and so is a leg that is no longer won the same way without them.
  */
 export function withoutPlayer(match, out) {
   const before = replay(match), n = match.players.length;
@@ -169,8 +325,10 @@ export function withoutPlayer(match, out) {
     if (done && before.legWinners[l] === out) return;
     const first = start === out ? (start + 1) % n : start;
     const one = { ...match, players, legs: 1, starts: [first > out ? first - 1 : first], darts: match.darts.filter((_, i) => before.throwers[i]?.[1] === l && before.throwers[i][0] !== out) };
+    if (match.game === 'elimination' || match.game === 'killer') one.darts = replayTurns({ ...one, darts: [] }, turnsOf(match, before, l, out));
     const r = replay(one);
-    if (done && r.winner === null) return;
+    const winner = before.legWinners[l];
+    if (done && r.winner !== (winner > out ? winner - 1 : winner)) return;
     darts.push(...one.darts.slice(0, r.used)); // Cricket can now end a dart or two earlier
     starts.push(one.starts[0]);
   });
@@ -182,7 +340,10 @@ export const average = (s) => ratio(s.points * 3, s.darts);
 export const first9 = (s) => ratio(s.first9Points * 3, s.first9Darts);
 export const marksPerRound = (s) => ratio(s.marks * 3, s.darts);
 export const checkoutRate = (s) => ratio(s.doubleOuts, s.attempts);
-export const mainFigure = (s, game) => (game === 'cricket' ? marksPerRound(s) : average(s));
+const perLeg = (key) => (s) => ratio(s[key], s.legsPlayed);
+export const pointsPerLeg = perLeg('points'), livesPerLeg = perLeg('livesTaken');
+const MAIN = { cricket: marksPerRound, clock: marksPerRound, shanghai: pointsPerLeg, halve: pointsPerLeg, killer: livesPerLeg };
+export const mainFigure = (s, game) => (MAIN[game] ?? average)(s);
 
 // Finished matches do not change, so each is only replayed once.
 const cache = new WeakMap();
@@ -202,7 +363,7 @@ export function matchesFor(matches, playerId, game, period = 'all', now = Date.n
   return mine;
 }
 
-const HIGHEST = ['bestCheckout', 'bestTurn', 'bestRound'];
+const HIGHEST = ['bestCheckout', 'bestTurn', 'bestRound', 'bestScore'];
 
 /** Career statistics for one player and one game, from finished matches only. */
 export function careerStats(matches, playerId, game, period, now) {
