@@ -58,7 +58,40 @@ LINES = {
 }
 
 
-def phrases(lang):
+# The funny caller has cheekier lines of his own; the rest is shared.
+FUNNY = {
+    'de': {
+        'start': 'Achtung, Achtung! Köpfe einziehen, es geht los!', 'zero': 'Null! Wie mein Kontostand.', 'nohit': 'Nichts getroffen. Aber charmant!', 'halved': 'Halbiert! Das tut weh.',
+        'reset': 'Zurück auf null! Tschüss, Punkte!', 'killer': 'Oh oh! Ein Killer ist unter uns!', 'out': 'Raus! Du darfst jetzt Getränke holen.', 'shanghai': 'Shanghai! Ich flippe aus!',
+        'leg': ['Das Leg ist im Sack!', 'Leg gewonnen! Angeber!'], 'match': ['Gewonnen! Und wer gibt jetzt einen aus?', 'Sieg! Ich rufe sofort die Zeitung an!'],
+        'bust': ['Überworfen! Gierig, gierig!', 'Überworfen! Zu viel ist zu viel.', 'Hoppla, überworfen! Taschenrechner gefällig?', 'Überworfen! Das war ein Dart zu viel Ehrgeiz.'],
+        'miss': [
+            'Daneben! Ruf schon mal den Maler an.', 'Daneben! Der Hund ist in Deckung gegangen.', 'Huch! Lebt der Nachbar noch?', 'Daneben! Das Scheunentor hätte gelacht.',
+            'Daneben! Wirfst du immer mit geschlossenen Augen?', 'Bravo! Mitten in die Tapete!', 'Daneben! Meine Oma trifft besser. Rückwärts.', 'Oje! Die Wand möchte einen Anwalt.',
+            'Daneben! Die Scheibe hat sich weggeduckt.', 'Daneben! Trink einen Schluck und versuch es noch mal.', 'Das war kein Wurf, das war ein Hilferuf.', 'Daneben! Hat jemand ein Pflaster für die Wand?',
+            'Daneben! Der Pfeil sucht jetzt ein neues Zuhause.', 'Uiuiui! Das war ja fast im Nebenzimmer.', 'Daneben! Aber die Frisur sitzt.', 'Daneben! Soll ich die Scheibe größer machen?',
+            'Daneben! Zum Glück ist das kein Beruf.', 'Daneben! Ich habe nichts gesehen. Ehrlich!', 'Daneben! Die Schwerkraft ist schuld.', 'Daneben! Das Loch war vorher schon da, oder?'],
+        'allmiss': ['Dreimal daneben! Ich brauche einen Stuhl.', 'Drei Pfeile, drei neue Löcher. Die Wand kündigt!', 'Dreimal daneben! Die Scheibe hat sich gelangweilt.',
+                    'Alle drei daneben! Das ist auch ein Talent.', 'Dreimal daneben! Eine Runde Mitleid für alle!'],
+    },
+    'en': {
+        'start': 'Attention, attention! Heads down, here we go!', 'zero': 'Zero! Just like my bank account.', 'nohit': 'Nothing hit. But very charming!', 'halved': 'Cut in half! That hurts.',
+        'reset': 'Back to zero! Bye bye, points!', 'killer': 'Uh oh! There is a killer among us!', 'out': 'You are out! Time to fetch the drinks.', 'shanghai': 'Shanghai! I am losing my mind!',
+        'leg': ['That leg is in the bag!', 'You win the leg! Show-off!'], 'match': ['You win! So, who is buying the drinks?', 'Victory! I am calling the newspaper!'],
+        'bust': ['Bust! Greedy, greedy!', 'Bust! Too much is too much.', 'Whoops, bust! Need a calculator?', 'Bust! A little too much ambition there.'],
+        'miss': [
+            'Missed! Better call the painter.', 'Missed! The dog is hiding now.', 'Oops! Is the neighbour still alive?', 'Missed! You could not hit a barn door.',
+            'Missed! Do you always throw with your eyes closed?', 'Bravo! Right in the wallpaper!', 'Missed! My grandma throws better. Backwards.', 'Oh dear! The wall wants a lawyer.',
+            'Missed! The board ducked.', 'Missed! Have a sip and try again.', 'That was not a throw, that was a cry for help.', 'Missed! Has anyone got a plaster for the wall?',
+            'Missed! That dart is looking for a new home.', 'Wow! That was nearly in the next room.', 'Missed! But your hair looks great.', 'Missed! Shall I make the board bigger?',
+            'Missed! Good thing this is not your job.', 'Missed! I saw nothing. Honestly!', 'Missed! I blame gravity.', 'Missed! That hole was there before, right?'],
+        'allmiss': ['Three misses! I need to sit down.', 'Three darts, three new holes. The wall quits!', 'Three misses! The board got bored.',
+                    'All three missed! That is a talent too.', 'Three misses! A round of pity for everyone!'],
+    },
+}
+
+
+def phrases(lang, caller='f'):
     num = {'de': de, 'en': en}[lang]
     cap = lambda s: s[0].upper() + s[1:]
     dbl, trb = {'de': ('Doppel', 'Triple'), 'en': ('Double', 'Treble')}[lang]
@@ -71,7 +104,7 @@ def phrases(lang):
         out[f'D{n}'] = f'{dbl} {num(n)}!'
         out[f'T{n}'] = f'{trb} {num(n)}!'
         out[f'aim{n}'] = f'Jetzt die {num(n)}.' if lang == 'de' else f'Now the {num(n)}.'
-    for k, v in LINES[lang].items():
+    for k, v in {**LINES[lang], **(FUNNY[lang] if caller == 'm' else {})}.items():
         if isinstance(v, str):
             out[k] = v
         else:

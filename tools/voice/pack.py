@@ -8,7 +8,7 @@ RATE = 24000
 src, web = pathlib.Path(sys.argv[1]), pathlib.Path(__file__).parents[2] / 'web'
 for lang in ('de', 'en'):
     index, data = {}, b''
-    for key in phrases(lang):
+    for key in phrases(lang, sys.argv[2]):
         x, sr = sf.read(src / lang / f'{key.replace("#", "_")}.wav', dtype='float32')
         x = soxr.resample(x, sr, RATE)
         loud = x[np.abs(x) > 0.02]  # the same loudness for every clip
