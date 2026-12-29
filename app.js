@@ -2,7 +2,7 @@ import { GAMES, TARGETS, replay, withoutPlayer, dartName as codeName, average, m
 import * as store from './store.js';
 import { boardPicture, tapZones, settle, dartMap, magnify } from './board.js';
 import { LANGS, lang, setLang, tr } from './lang.js';
-import { announcement, canSpeak, hush, speak } from './voice.js';
+import { announcement, canSpeak, hush, prepare, speak, wake } from './voice.js';
 
 const $ = (sel) => document.querySelector(sel);
 const app = $('#app'), dlg = $('#dlg');
@@ -209,6 +209,7 @@ function play(id) {
   const total = roundsOf(m);
   const details = [x01 && !m.doubleOut ? tr('Straight out') : '', total ? (leg.round < total ? tr('round {n} of {m}', { n: leg.round + 1, m: total }) : tr('tie-break')) : '', m.legs > 1 ? tr('leg {n}, first to {m}', { n: r.legNumber, m: m.legs }) : ''].filter(Boolean).join(', ');
   const { input, voice } = setup();
+  if (voice && canSpeak) prepare(lang); // so the first dart is called without a wait
   pins = pins.slice(0, leg.turn.length);
   return `<div class="play ${input === 'board' ? 'green brd' : ''} ${cricket ? 'cr' : ''} g-${m.game}"><div class="green"><div class="wrap">
     <div class="top"><button data-go="home" aria-label="${tr('Back to home')}">←</button><h1>${gameName(m.game)}${details ? `<small>${details}</small>` : ''}</h1>
@@ -484,7 +485,7 @@ function throwDart(code, pin = null) {
   const next = r.winner !== null ? tr('{name} wins', { name: player(m.players[r.winner])?.name }) : r.leg.turn.length ? dartName(code)
     : (r.lastTurn.bust ? tr('Bust. ') : '') + tr('{name} to throw, {n}', { name: player(m.players[r.leg.cur])?.name, n: shown(m, r.leg, r.leg.cur) });
   $('#say').textContent = next;
-  if (setup().voice) speak(announcement(m, r, (x) => player(x)?.name ?? tr('Removed player')));
+  if (setup().voice) speak(announcement(m, r), lang);
   if (r.winner !== null) { history.replaceState(null, '', `#result-${id}`); render(); window.scrollTo(0, 0); } else render();
 }
 function startMatch(from) {
@@ -492,6 +493,7 @@ function startMatch(from) {
   data.matches.push(m);
   persist();
   navigator.storage?.persist?.().catch(() => {});
+  if (setup().voice) speak(['start'], lang);
   go(`play-${m.id}`);
 }
 async function exportData() {
@@ -547,7 +549,7 @@ const actions = {
     render();
   },
   lang: (b) => setPref({ lang: b.dataset.v }),
-  voice: () => { const voice = !setup().voice; hush(); setPref({ voice }); if (voice) speak(tr('Announcements on')); },
+  voice: () => { const voice = !setup().voice; hush(); setPref({ voice }); if (voice) speak(['start'], lang); },
   input: (b) => { mult = 1; setPref({ input: b.dataset.v }); },
   shuffle: () => { const a = setup().players; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } setPref({ players: a }); },
   start: () => { const s = setup(); if (!s.players.length) return; keepSetup({ players: [] }); typedHere.clear(); startMatch(s); },
@@ -629,6 +631,7 @@ const actions = {
 };
 
 document.addEventListener('click', (e) => {
+  if (setup().voice) wake();
   readMap(e.target);
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
