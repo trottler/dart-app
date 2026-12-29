@@ -7,7 +7,7 @@ p.setDefaultTimeout(5000); p.on('pageerror', (e) => errors.push(e.message));
 await p.addInitScript(() => {
   window.played = []; window.stopped = 0;
   const { start, stop } = AudioBufferSourceNode.prototype;
-  AudioBufferSourceNode.prototype.start = function (when) { window.played.push([when, this.buffer.duration, Math.max(...this.buffer.getChannelData(0)), this.context.state]); return start.call(this, when); };
+  AudioBufferSourceNode.prototype.start = function (when) { window.played.push([when, this.buffer.duration, this.buffer.getChannelData(0).reduce((a, x) => Math.max(a, x), 0), this.context.state]); return start.call(this, when); };
   AudioBufferSourceNode.prototype.stop = function () { window.stopped++; return stop.call(this); };
 });
 const heard = async () => { await p.waitForTimeout(250); return p.evaluate(() => window.played.splice(0)); };
