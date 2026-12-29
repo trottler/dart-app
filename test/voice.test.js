@@ -37,11 +37,11 @@ test('which clips are played', () => {
   assert.equal(said('killer', 'S5 S9 S12 D5 D9 D9 M M M M M M D9 M M', { players: ['Alex', 'Sam', 'Kim'] }), 'miss out');
 });
 
-const packs = Object.fromEntries(['de', 'en'].map((l) => { const b = fs.readFileSync(new URL(`../web/voice-${l}.bin`, import.meta.url)); return [l, unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))]; }));
+const packs = Object.fromEntries(['de-f', 'de-m', 'en-f', 'en-m'].map((l) => { const b = fs.readFileSync(new URL(`../web/voice-${l}.bin`, import.meta.url)); return [l, unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))]; }));
 
-test('both languages have the same clips, and the lists fit the files', () => {
-  assert.deepEqual(Object.keys(packs.de.list), Object.keys(packs.en.list));
+test('both languages and voices have the same clips, and the lists fit the files', () => {
   for (const p of Object.values(packs)) {
+    assert.deepEqual(Object.keys(p.list), Object.keys(packs['de-f'].list));
     assert.equal(p.base + Object.values(p.list).reduce((n, x) => n + x[1], 0), p.buffer.byteLength);
     for (const [at] of Object.values(p.list)) assert.equal(new Uint8Array(p.buffer, p.base + at, 1)[0], 0xff);
   }
@@ -58,7 +58,7 @@ test('there is a clip for everything the caller can say', () => {
         const five = ['D1', 'D2', 'D3', 'S1', 'S2', 'S3'];
         m.darts.push(game === 'killer' ? five[Math.floor(random() * 6)] : darts[Math.floor(random() * darts.length)]);
         const r = replay(m);
-        for (const name of announcement(m, r)) assert.ok(pick(name, packs.de.list), `${game}: no clip for ${name}`);
+        for (const name of announcement(m, r)) assert.ok(pick(name, packs['de-f'].list), `${game}: no clip for ${name}`);
         if (r.winner !== null) break;
       }
     }
@@ -68,5 +68,5 @@ test('there is a clip for everything the caller can say', () => {
 
 test('lines with several versions do not repeat soon', () => {
   let last = [];
-  for (let i = 0; i < 200; i++) { const one = pick('miss', packs.de.list); assert.ok(!last.includes(one)); last = [...last, one].slice(-8); }
+  for (let i = 0; i < 200; i++) { const one = pick('miss', packs['de-f'].list); assert.ok(!last.includes(one)); last = [...last, one].slice(-8); }
 });

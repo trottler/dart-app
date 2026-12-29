@@ -6,7 +6,7 @@
 - `web/store.js`: data on the device, plus backup and restore.
 - `web/board.js`: the painted dartboard and its tap zones.
 - `web/lang.js`: English and German (the default). The English text is the key; add the German line there when you add a text.
-- `web/voice.js`: which clips the caller plays after each dart. `web/voice-de.bin` and `web/voice-en.bin` hold the clips; `tools/voice` has the texts and makes the files.
+- `web/voice.js`: which clips the caller plays after each dart. `web/voice-<language>-<f or m>.bin` hold the clips of the female and the male caller; `tools/voice` has the texts and makes the files.
 - `web/app.js`, `web/style.css`: the screens.
 - `web/sw.js`: offline use when hosted on a normal website. It does not run in a Claude artifact.
 

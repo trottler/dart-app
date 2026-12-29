@@ -12,11 +12,16 @@ await p.addInitScript(() => {
 });
 const heard = async () => { await p.waitForTimeout(250); return p.evaluate(() => window.played.splice(0)); };
 const stopped = () => p.evaluate(() => { const n = window.stopped; window.stopped = 0; return n; });
-await p.goto(process.argv[2]); await p.click('[data-go=new]');
+const asked = []; p.on('request', (r) => { if (r.url().endsWith('.bin') && !r.serviceWorker()) asked.push(r.url().split('/').pop()); });
+await p.goto(process.argv[2]); await p.waitForSelector('#cf.on'); // the switch on the home screen
+await p.click('#cm'); await p.waitForTimeout(500); assert.equal((await heard()).length, 1, 'the voice introduces itself'); assert.ok(asked.includes('voice-de-m.bin')); assert.equal(await p.getAttribute('#cm', 'aria-pressed'), 'true');
+await p.click('#coff'); assert.deepEqual(await heard(), []); await p.click('#cf'); await p.waitForTimeout(500); assert.equal((await heard()).length, 1); assert.ok(asked.includes('voice-de-f.bin'));
+if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/voice-home.png`, fullPage: true });
+await p.click('[data-go=new]');
 for (const n of ['Alex', 'Sam']) { await p.fill('#newname', n); await p.click('.add button'); }
 await p.click('[data-act=start]'); await p.waitForSelector('.play'); await p.click('#swap');
 await p.waitForTimeout(500); let h = await heard(); assert.equal(h.length, 1, 'greets at the start'); assert.ok(h[0][1] > 0.8 && h[0][2] > 0.1); assert.equal(h[0][3], 'running');
-await p.click('#n20'); assert.equal((await heard()).length, 1, 'a dart is called');
+await stopped(); await p.click('#n20'); assert.equal((await heard()).length, 1, 'a dart is called');
 await p.click('#miss'); assert.equal((await heard()).length, 1); assert.equal(await stopped(), 2, 'a new call cuts off the last');
 await p.click('#n5'); h = await heard(); assert.equal(h.length, 2, 'the third dart, then the total'); assert.ok(h[1][0] >= h[0][0] + h[0][1], 'one after the other');
 await p.click('#undo'); assert.equal((await heard()).length, 0, 'undo is quiet'); assert.equal(await stopped(), 3);

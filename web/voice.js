@@ -58,10 +58,11 @@ export const canSpeak = !!Audio;
 const packs = {}, playing = new Set();
 let audio = null, turn = 0;
 
-/** Fetches the clips of a language, once. A failed try can be repeated. */
-export function prepare(lang) {
-  packs[lang] ??= fetch(`voice-${lang}.bin`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(unpack).catch(() => { delete packs[lang]; return null; });
-  return packs[lang];
+/** Fetches the clips of a language and a caller ('f' or 'm'), once. A failed try can be repeated. */
+export function prepare(lang, caller) {
+  const id = `${lang}-${caller}`;
+  packs[id] ??= fetch(`voice-${id}.bin`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(unpack).catch(() => { delete packs[id]; return null; });
+  return packs[id];
 }
 /** Phones only allow sound that a tap has started, so every tap calls this. */
 export function wake() {
@@ -71,11 +72,11 @@ export function wake() {
 }
 export function hush() { turn++; for (const s of playing) s.stop(); playing.clear(); }
 /** Plays the clips one after the other, cutting off whatever is still being said. */
-export async function speak(names, lang) {
+export async function speak(names, lang, caller) {
   if (!Audio) return;
   hush();
   wake();
-  const mine = turn, pack = await prepare(lang);
+  const mine = turn, pack = await prepare(lang, caller);
   if (!pack) return;
   const clips = await Promise.all(names.map((n) => pick(n, pack.list)).filter(Boolean).map((n) => {
     const [at, length] = pack.list[n];

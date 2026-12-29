@@ -38,11 +38,13 @@ const setup = () => {
     doubleOut: p.doubleOut !== false,
     input: p.input === 'keys' ? 'keys' : 'board',
     voice: p.voice !== false, // scores are spoken unless switched off
+    caller: p.caller === 'm' ? 'm' : 'f', // female or male voice
     lang: Object.hasOwn(LANGS, p.lang ?? '') ? p.lang : undefined, // unset: German
     players: (Array.isArray(p.lineup) ? p.lineup : []).filter((x) => known.has(x)).slice(0, 8),
   };
 };
 const keepSetup = (change) => { const { players: lineup, ...rest } = { ...setup(), ...change }; data.prefs = { ...rest, lineup }; };
+const call = (names) => { const { voice, caller } = setup(); if (voice) speak(names, lang, caller); };
 const setPref = (change) => { keepSetup(change); persist(); render(); };
 const typedHere = new Set(); // players first added on the New match screen since the app was opened
 
@@ -68,6 +70,7 @@ function matchRow(m, forPlayer) {
 
 function home() {
   const newest = [...data.matches].sort((a, b) => b.startedAt - a.startedAt);
+  const { voice, caller } = setup(), chosen = voice ? caller : '';
   const open = newest.filter((m) => !m.finishedAt), done = newest.filter((m) => m.finishedAt).slice(0, 5);
   return `<header class="green hero"><i data-board="plain"></i><div class="wrap"><h1>${tr('Dart scoring')}</h1><button class="go big" data-go="new">${tr('New match')}</button></div></header>${warning()}
   <main class="wrap">
@@ -76,6 +79,7 @@ function home() {
     ${newest.length ? '' : `<p>${tr('Play 501, 301, Cricket and other games with up to 8 players on this device. Results and statistics appear here after your first match.')}</p>`}
     <div class="btns"><button class="big" data-go="players">${tr('Players and statistics')}</button></div>
     <div class="seg lang" role="group" aria-label="${tr('Language')}">${Object.entries(LANGS).map(([k, own]) => `<button id="l${k}" lang="${k}" data-act="lang" data-v="${k}" class="${lang === k ? 'on' : ''}" aria-pressed="${lang === k}">${own}</button>`).join('')}</div>
+    ${canSpeak ? `<p class="note callers" id="callers">${tr('Voice')}</p><div class="seg lang" role="group" aria-labelledby="callers">${[['f', tr('Female')], ['m', tr('Male')], ['', tr('Off')]].map(([k, text]) => `<button id="c${k || 'off'}" data-act="caller" data-v="${k}" class="${k === chosen ? 'on' : ''}" aria-pressed="${k === chosen}">${text}</button>`).join('')}</div>` : ''}
   </main>`;
 }
 
@@ -208,8 +212,8 @@ function play(id) {
       <div class="now"><h2>${name(m.players[leg.cur])}</h2><strong>${shown(m, leg, leg.cur)}</strong>${aimLine(m, leg)}</div>`;
   const total = roundsOf(m);
   const details = [x01 && !m.doubleOut ? tr('Straight out') : '', total ? (leg.round < total ? tr('round {n} of {m}', { n: leg.round + 1, m: total }) : tr('tie-break')) : '', m.legs > 1 ? tr('leg {n}, first to {m}', { n: r.legNumber, m: m.legs }) : ''].filter(Boolean).join(', ');
-  const { input, voice } = setup();
-  if (voice && canSpeak) prepare(lang); // so the first dart is called without a wait
+  const { input, voice, caller } = setup();
+  if (voice && canSpeak) prepare(lang, caller); // so the first dart is called without a wait
   pins = pins.slice(0, leg.turn.length);
   return `<div class="play ${input === 'board' ? 'green brd' : ''} ${cricket ? 'cr' : ''} g-${m.game}"><div class="green"><div class="wrap">
     <div class="top"><button data-go="home" aria-label="${tr('Back to home')}">←</button><h1>${gameName(m.game)}${details ? `<small>${details}</small>` : ''}</h1>
@@ -485,7 +489,7 @@ function throwDart(code, pin = null) {
   const next = r.winner !== null ? tr('{name} wins', { name: player(m.players[r.winner])?.name }) : r.leg.turn.length ? dartName(code)
     : (r.lastTurn.bust ? tr('Bust. ') : '') + tr('{name} to throw, {n}', { name: player(m.players[r.leg.cur])?.name, n: shown(m, r.leg, r.leg.cur) });
   $('#say').textContent = next;
-  if (setup().voice) speak(announcement(m, r), lang);
+  call(announcement(m, r));
   if (r.winner !== null) { history.replaceState(null, '', `#result-${id}`); render(); window.scrollTo(0, 0); } else render();
 }
 function startMatch(from) {
@@ -493,7 +497,7 @@ function startMatch(from) {
   data.matches.push(m);
   persist();
   navigator.storage?.persist?.().catch(() => {});
-  if (setup().voice) speak(['start'], lang);
+  call(['start']);
   go(`play-${m.id}`);
 }
 async function exportData() {
@@ -549,7 +553,8 @@ const actions = {
     render();
   },
   lang: (b) => setPref({ lang: b.dataset.v }),
-  voice: () => { const voice = !setup().voice; hush(); setPref({ voice }); if (voice) speak(['start'], lang); },
+  voice: () => { const voice = !setup().voice; hush(); setPref({ voice }); call(['start']); },
+  caller: (b) => { hush(); setPref(b.dataset.v ? { voice: true, caller: b.dataset.v } : { voice: false }); call(['start']); },
   input: (b) => { mult = 1; setPref({ input: b.dataset.v }); },
   shuffle: () => { const a = setup().players; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } setPref({ players: a }); },
   start: () => { const s = setup(); if (!s.players.length) return; keepSetup({ players: [] }); typedHere.clear(); startMatch(s); },

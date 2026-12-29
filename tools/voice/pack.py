@@ -1,5 +1,5 @@
-"""Turns <folder>/de/*.wav and <folder>/en/*.wav into web/voice-de.bin and web/voice-en.bin.
-Run: python3 pack.py <folder>   (needs: pip install numpy soundfile lameenc soxr)"""
+"""Turns <folder>/de/*.wav and <folder>/en/*.wav into web/voice-de-<f or m>.bin and web/voice-en-<f or m>.bin.
+Run: python3 pack.py <folder> <f or m>   (needs: pip install numpy soundfile lameenc soxr)"""
 import json, pathlib, struct, sys
 import lameenc, numpy as np, soundfile as sf, soxr
 from phrases import phrases
@@ -19,5 +19,5 @@ for lang in ('de', 'en'):
         index[key] = [len(data), len(mp3)]
         data += mp3
     head = json.dumps(index, separators=(',', ':')).encode()
-    (web / f'voice-{lang}.bin').write_bytes(struct.pack('<I', len(head)) + head + data)
+    (web / f'voice-{lang}-{sys.argv[2]}.bin').write_bytes(struct.pack('<I', len(head)) + head + data)
     print(lang, len(index), 'clips', len(data) // 1024, 'KB')

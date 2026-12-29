@@ -6,7 +6,7 @@ from phrases import de, en, phrases
 
 MODELS, OUT = sys.argv[1], sys.argv[2]
 shard, shards = (int(x) for x in (sys.argv[3:5] or (0, 1)))
-VOICE = 5
+VOICE = int(os.environ.get('VOICE', 1))  # 1 female, 5 male
 T = MODELS + '/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/'
 def tts(threads=1):
     c=s.OfflineTtsConfig(); m=c.model.supertonic
