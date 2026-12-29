@@ -38,7 +38,7 @@ const DE = {
   'Back to home': 'Zur Startseite', 'leg {n}, first to {m}': 'Leg {n}, bis {m}', Edit: 'Ändern', 'Edit players in this match': 'Spieler in diesem Spiel ändern', Keys: 'Tasten', Board: 'Scheibe',
   '{name} to throw, {n}': '{name} wirft, {n}', '{dart} removed': '{dart} zurückgenommen', 'one mark': 'ein Treffer', 'two marks': 'zwei Treffer', closed: 'geschlossen',
   // The caller
-  'Announce scores': 'Punkte ansagen', Voice: 'Ansage', Female: 'Weiblich', Male: 'Männlich', Off: 'Aus',
+  'Announce scores': 'Punkte ansagen', Voice: 'Ansage', Female: 'Weiblich', Male: 'Männlich', Irishman: 'Ire', 'He calls in English.': 'Er sagt auf Englisch an.', Off: 'Aus',
   // Result
   '{name} wins': '{name} gewinnt', '{name} finished': '{name} ist fertig', Rematch: 'Revanche', 'Wrong last dart? Undo it': 'Letzter Dart falsch? Zurücknehmen',
   'Remove a player from this match': 'Spieler aus diesem Spiel entfernen', 'Delete this match': 'Dieses Spiel löschen',

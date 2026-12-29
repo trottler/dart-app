@@ -38,13 +38,14 @@ const setup = () => {
     doubleOut: p.doubleOut !== false,
     input: p.input === 'keys' ? 'keys' : 'board',
     voice: p.voice !== false, // scores are spoken unless switched off
-    caller: p.caller === 'm' ? 'm' : 'f', // female or male voice
+    caller: ['m', 'i'].includes(p.caller) ? p.caller : 'f', // female, male, or the Irishman, who calls in English whatever the language
     lang: Object.hasOwn(LANGS, p.lang ?? '') ? p.lang : undefined, // unset: German
     players: (Array.isArray(p.lineup) ? p.lineup : []).filter((x) => known.has(x)).slice(0, 8),
   };
 };
 const keepSetup = (change) => { const { players: lineup, ...rest } = { ...setup(), ...change }; data.prefs = { ...rest, lineup }; };
-const call = (names) => { const { voice, caller } = setup(); if (voice) speak(names, lang, caller); };
+const clips = (caller) => (caller === 'i' ? ['en', 'm'] : [lang, caller]);
+const call = (names) => { const { voice, caller } = setup(); if (voice) speak(names, ...clips(caller)); };
 const setPref = (change) => { keepSetup(change); persist(); render(); };
 const typedHere = new Set(); // players first added on the New match screen since the app was opened
 
@@ -70,7 +71,10 @@ function matchRow(m, forPlayer) {
 
 function home() {
   const newest = [...data.matches].sort((a, b) => b.startedAt - a.startedAt);
-  const { voice, caller } = setup(), chosen = voice ? caller : '';
+  const { voice, caller } = setup();
+  // In English the male caller is the Irishman already, so he is only offered separately in German.
+  const callers = [['f', tr('Female')], ['m', lang === 'en' ? tr('Irishman') : tr('Male')], ...(lang === 'en' ? [] : [['i', tr('Irishman')]]), ['', tr('Off')]];
+  const chosen = !voice ? '' : lang === 'en' && caller === 'i' ? 'm' : caller;
   const open = newest.filter((m) => !m.finishedAt), done = newest.filter((m) => m.finishedAt).slice(0, 5);
   return `<header class="green hero"><i data-board="plain"></i><div class="wrap"><h1>${tr('Dart scoring')}</h1><button class="go big" data-go="new">${tr('New match')}</button></div></header>${warning()}
   <main class="wrap">
@@ -79,7 +83,7 @@ function home() {
     ${newest.length ? '' : `<p>${tr('Play 501, 301, Cricket and other games with up to 8 players on this device. Results and statistics appear here after your first match.')}</p>`}
     <div class="btns"><button class="big" data-go="players">${tr('Players and statistics')}</button></div>
     <div class="seg lang" role="group" aria-label="${tr('Language')}">${Object.entries(LANGS).map(([k, own]) => `<button id="l${k}" lang="${k}" data-act="lang" data-v="${k}" class="${lang === k ? 'on' : ''}" aria-pressed="${lang === k}">${own}</button>`).join('')}</div>
-    ${canSpeak ? `<p class="note callers" id="callers">${tr('Voice')}</p><div class="seg lang" role="group" aria-labelledby="callers">${[['f', tr('Female')], ['m', tr('Male')], ['', tr('Off')]].map(([k, text]) => `<button id="c${k || 'off'}" data-act="caller" data-v="${k}" class="${k === chosen ? 'on' : ''}" aria-pressed="${k === chosen}">${text}</button>`).join('')}</div>` : ''}
+    ${canSpeak ? `<p class="note callers" id="callers">${tr('Voice')}</p><div class="seg lang voices" role="group" aria-labelledby="callers">${callers.map(([k, text]) => `<button id="c${k || 'off'}" data-act="caller" data-v="${k}" class="${k === chosen ? 'on' : ''}" aria-pressed="${k === chosen}">${text}</button>`).join('')}</div>${chosen === 'i' ? `<p class="note callers">${tr('He calls in English.')}</p>` : ''}` : ''}
   </main>`;
 }
 
@@ -213,7 +217,7 @@ function play(id) {
   const total = roundsOf(m);
   const details = [x01 && !m.doubleOut ? tr('Straight out') : '', total ? (leg.round < total ? tr('round {n} of {m}', { n: leg.round + 1, m: total }) : tr('tie-break')) : '', m.legs > 1 ? tr('leg {n}, first to {m}', { n: r.legNumber, m: m.legs }) : ''].filter(Boolean).join(', ');
   const { input, voice, caller } = setup();
-  if (voice && canSpeak) prepare(lang, caller); // so the first dart is called without a wait
+  if (voice && canSpeak) prepare(...clips(caller)); // so the first dart is called without a wait
   pins = pins.slice(0, leg.turn.length);
   return `<div class="play ${input === 'board' ? 'green brd' : ''} ${cricket ? 'cr' : ''} g-${m.game}"><div class="green"><div class="wrap">
     <div class="top"><button data-go="home" aria-label="${tr('Back to home')}">←</button><h1>${gameName(m.game)}${details ? `<small>${details}</small>` : ''}</h1>
