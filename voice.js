@@ -92,6 +92,6 @@ export async function speak(names, lang, caller) {
     s.onended = () => playing.delete(s);
     s.start(when);
     playing.add(s);
-    when += clip.duration + 0.12;
+    when += clip.duration + 0.25;
   }
 }
