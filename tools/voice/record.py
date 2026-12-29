@@ -1,14 +1,13 @@
 """Speaks every phrase and checks it with speech recognition. Finished clips are skipped, so it can be run again.
-Run: python3 record.py <models folder> <output folder> <f or m> [part] [parts]   (needs: pip install numpy soundfile sherpa-onnx==1.13.8)"""
+Run: python3 record.py <models folder> <output folder> <f or m> [part] [parts]   (needs: pip install numpy soundfile sherpa-onnx)"""
 import difflib, json, os, re, sys
 import numpy as np, sherpa_onnx as s, soundfile as sf
 from phrases import de, en, phrases
 
 MODELS, OUT, CALLER = sys.argv[1:4]
 PART, PARTS = (int(x) for x in (sys.argv[4:6] or (0, 1)))
-VOICE = {'f': 1, 'm': 6}[CALLER]  # Supertonic: 1 friendly and female, 6 deep and serious
-IRISH = 97  # speaker p245 of the VCTK recordings, a man from Dublin: the male caller in English
-SPEED = 0.88
+VOICE = {'f': 1, 'm': 5}[CALLER]  # Supertonic: 1 friendly and female, 5 lively and male
+SPEED = {'f': 0.88, 'm': 0.93}[CALLER]
 
 
 def speaker(threads=1):
@@ -22,18 +21,7 @@ def speaker(threads=1):
     return s.OfflineTts(c)
 
 
-def irish_speaker(threads=1):
-    t = MODELS + '/vits-piper-en_GB-vctk-medium/'
-    c = s.OfflineTtsConfig()
-    c.model.vits.model, c.model.vits.tokens, c.model.vits.data_dir = t + 'en_GB-vctk-medium.onnx', t + 'tokens.txt', t + 'espeak-ng-data'
-    c.model.num_threads = threads
-    return s.OfflineTts(c)
-
-
 def say(tts, text, lang, speed):
-    if CALLER == 'm' and lang == 'en':
-        a = tts.generate(text, sid=IRISH, speed=speed)
-        return trim(np.array(a.samples, dtype=np.float32), a.sample_rate), a.sample_rate
     g = s.GenerationConfig()
     g.sid, g.speed, g.num_steps, g.extra = VOICE, speed, 10, {'lang': lang}
     a = tts.generate(text, g)
@@ -66,6 +54,7 @@ def hear(asr, x, sr):
 
 def likeness(text, heard, lang):
     def plain(x):
+        x = re.sub(r'<\w+>', '', x)  # a laugh is not a word
         x = re.sub(r'\d+', lambda m: (de if lang == 'de' else en)(int(m[0])) if int(m[0]) < 200 else m[0], x)
         x = re.sub(r'[^a-zäöü]', '', x.lower().replace('ß', 'ss'))
         return x.replace('mist', 'missed') if lang == 'en' else x  # they sound the same
@@ -73,8 +62,7 @@ def likeness(text, heard, lang):
 
 
 if __name__ == '__main__':
-    speakers, asr = {'de': speaker()}, listener()
-    speakers['en'] = irish_speaker() if CALLER == 'm' else speakers['de']
+    tts, asr = speaker(), listener()
     for lang, key, text in [(l, k, t) for l in ('de', 'en') for k, t in phrases(l, CALLER).items()][PART::PARTS]:
         path = f'{OUT}/{lang}/{key.replace("#", "_")}'
         if os.path.exists(path + '.json'):
@@ -82,7 +70,7 @@ if __name__ == '__main__':
         os.makedirs(os.path.dirname(path), exist_ok=True)
         best = None
         for words, speed in ((text, 1), (text, 0.93), (text.rstrip('.!?') + '!', 1.0), (text, 1.07), (text, 0.96), (text, 0.9)):
-            x, sr = say(speakers[lang], words, lang, SPEED * speed)
+            x, sr = say(tts, words, lang, SPEED * speed)
             heard = hear(asr, x, sr)
             score = likeness(text, heard, lang)
             if best is None or score > best[0]:

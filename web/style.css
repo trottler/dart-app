@@ -44,7 +44,7 @@ input[type=text]{border:2px solid var(--line);border-radius:8px;background:var(-
 .rows .plain{background:none;text-align:left;padding:6px 0;font-weight:400}
 .rows b{display:block}
 
-.lang{max-width:300px;margin:8px auto 0}.lang.voices{max-width:360px}.callers{text-align:center;margin:20px 0 0}
+.lang{max-width:300px;margin:8px auto 0}.callers{text-align:center;margin:20px 0 0}
 
 /* new match */
 .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}

@@ -15,8 +15,6 @@ const stopped = () => p.evaluate(() => { const n = window.stopped; window.stoppe
 const asked = []; p.on('request', (r) => { if (r.url().endsWith('.bin') && !r.serviceWorker()) asked.push(r.url().split('/').pop()); });
 await p.goto(process.argv[2]); await p.waitForSelector('#cf.on'); // the switch on the home screen
 await p.click('#cm'); await p.waitForTimeout(500); assert.equal((await heard()).length, 1, 'the voice introduces itself'); assert.ok(asked.includes('voice-de-m.bin')); assert.equal(await p.getAttribute('#cm', 'aria-pressed'), 'true');
-await p.click('#ci'); await p.waitForTimeout(500); assert.equal((await heard()).length, 1); assert.ok(asked.includes('voice-en-m.bin'), 'the Irishman calls in English'); if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/voice-irish.png`, fullPage: true });
-await p.click('#len'); assert.equal(await p.locator('#ci').count(), 0); assert.equal(await p.getAttribute('#cm', 'aria-pressed'), 'true'); await p.click('#lde'); await heard();
 await p.click('#coff'); assert.deepEqual(await heard(), []); await p.click('#cf'); await p.waitForTimeout(500); assert.equal((await heard()).length, 1); assert.ok(asked.includes('voice-de-f.bin'));
 if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/voice-home.png`, fullPage: true });
 await p.click('[data-go=new]');

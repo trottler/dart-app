@@ -58,6 +58,63 @@ LINES = {
 }
 
 
+# The male caller is a joker. His lines replace the ones above; <laugh> makes the voice laugh.
+JOKER = {
+    'de': {
+        'D25': ['Bullseye! Na also, geht doch!', 'Bullseye! Hast du da etwa hingezielt?', 'Mitten ins Bull! Angeber!'],
+        'start': ['So, Leute! Mal sehen, wer sich heute blamiert!', 'Auf geht’s! Und bitte nur auf die Scheibe werfen, ja?', 'Na dann, los! <laugh> Ich bin schon gespannt.'],
+        'zero': ['Null Punkte! <laugh> Stark.', 'Und das macht zusammen: gar nichts!', 'Null. Das kann ich auch.'],
+        'nohit': ['Kein Treffer! Aber nett, dass du mitmachst.', 'Tja, kein Treffer!', 'Nichts dabei! <laugh> Schade.'],
+        'again': ['Noch einmal, bitte!', 'Nö, das gilt nicht. Noch mal!'], 'yours': ['Das ist deine Zahl. Kein Umtausch!', 'Deine Zahl! Merk sie dir gut.'],
+        'halved': ['Zack, halbiert! <laugh> Tut mir ja fast leid.', 'Halbiert! Autsch, das tut weh.'], 'reset': ['Und tschüss! Zurück auf null!', 'Zurück auf null! <laugh> Wie gemein!'],
+        'killer': ['Oh oh! Jetzt haben wir einen Killer!', 'Achtung, Killer! Zieht euch warm an!'], 'out': ['Raus! Du holst jetzt die Getränke.', 'Und raus bist du! <laugh> Tschüss!'],
+        'lives1': ['Nur noch ein Leben! Jetzt wird es eng, mein Freund.', 'Nur noch ein Leben! Ich würde ja schwitzen.'], 'lives2': ['Autsch! Noch zwei Leben.', 'Noch zwei Leben. Das war erst der Anfang!'],
+        'shanghai': ['Shanghai! Ja, ist denn das zu fassen!'],
+        'leg': ['Leg gewonnen! Jetzt bloß nicht eingebildet werden!', 'Das Leg ist weg! <laugh> Die anderen schauen ganz schön blöd.', 'Leg gewonnen! Glück gehört auch dazu.'],
+        'match': ['Gewonnen! Haha! Und die Verlierer zahlen!', 'Das war’s! Gewonnen! Das hätte ich ja nie gedacht!', 'Sieg! Und jetzt bitte alle anderen: ganz doll weinen!'],
+        'bust': ['Überworfen! <laugh> Zu gierig!', 'Überworfen! Kopfrechnen war nicht so dein Fach, oder?', 'Tja, überworfen! Weniger ist manchmal mehr.', 'Überworfen! Oh, das ist jetzt bitter.', 'Zu viel! Überworfen! So ein Pech aber auch.'],
+        'n1': ['Eins.', 'Eins! Wow. Eine ganze Eins.', 'Eins. <laugh> Na ja.'], 'n2': ['Zwei.', 'Zwei! Immerhin mehr als eins.'], 'n3': ['Drei.', 'Drei. Na, das wird ja was.'],
+        'n5': ['Fünf.', 'Fünf. Die Zwanzig ist nebenan!'], 'n26': ['Sechsundzwanzig! Der Klassiker!', 'Sechsundzwanzig. <laugh> Wie immer.'],
+        'n100': ['Einhundert! Hey, wer hat dich denn trainiert?', 'Einhundert! Nicht schlecht!'], 'n140': ['Einhundertvierzig! Jetzt wird es mir unheimlich!', 'Einhundertvierzig! Angeber!'],
+        'n180': ['Einhundertachtzig! Ich glaub, ich spinne!', 'Einhundertachtzig! Wahnsinn! Das glaubt dir morgen keiner!'],
+        'miss': [
+            'Daneben! <laugh> Hast du gerade geblinzelt?', 'Oh Mann! Die Scheibe ist da vorne!', 'Haha! Daneben! Das war ja gar nichts!', 'Daneben! Meine Oma trifft besser. Und die ist neunzig!',
+            'Äh, du weißt schon, wo du hinwerfen sollst, oder?', 'Daneben! <laugh> Die arme Wand!', 'Daneben! Komm, wir sagen einfach, das war der Wind.', 'Ach du meine Güte! Was war das denn?',
+            'Daneben! Soll ich die Scheibe näher ranstellen?', 'Na super! Noch ein Loch in der Wand.', 'Daneben! <laugh> Entschuldigung, ich lach ja gar nicht.', 'Daneben! Hast du deine Brille im Auto gelassen?',
+            'Ups! Lebt der Nachbar noch?', 'Daneben! Trink mal einen Schluck, dann geht es besser.', 'Also, treffen ist wirklich nicht deins, oder?', 'Daneben! Aber hey, die Frisur sitzt!',
+            'Oh je, oh je! Das sage ich keinem weiter.', 'Daneben! War das Absicht? Sag bitte ja!', 'Haha! Der ging ja fast ins Nebenzimmer!', 'Daneben! Keine Sorge, schlimmer wird es nicht. Hoffe ich.'],
+        'allmiss': ['Dreimal daneben! <laugh> Das muss man erst mal schaffen!', 'Drei Darts, null Treffer! Kann ich ein Autogramm haben?', 'Alle drei daneben! Vielleicht ist Kegeln eher was für dich.',
+                    'Dreimal daneben! Die nächste Runde geht auf dich, mein Freund!', 'Haha! Dreimal daneben! Die Scheibe hat gar nichts gemerkt!'],
+    },
+    'en': {
+        'D25': ['Bullseye! See, you can do it!', 'Bullseye! Were you actually aiming for that?', 'Right in the bull! Show-off!'],
+        'start': ['Right then! Let’s see who embarrasses themselves today!', 'Here we go! And please, only throw at the board, okay?', 'Alright, off we go! <laugh> This should be good.'],
+        'zero': ['No score! <laugh> Impressive.', 'And that makes a grand total of nothing!', 'Zero. Even I can do that.'],
+        'nohit': ['No hits! But it’s nice that you came.', 'Well, no hits!', 'Nothing there! <laugh> What a shame.'],
+        'again': ['One more time, please!', 'Nope, that doesn’t count. Again!'], 'yours': ['That’s your number. No refunds!', 'Your number! Don’t forget it.'],
+        'halved': ['Bam, cut in half! <laugh> I almost feel sorry for you.', 'Cut in half! Ouch, that hurts.'], 'reset': ['And goodbye! Back to zero!', 'Back to zero! <laugh> That’s so mean!'],
+        'killer': ['Uh oh! Now we’ve got a killer!', 'Watch out, a killer! Everybody run!'], 'out': ['You’re out! You can get the drinks now.', 'And you are out! <laugh> Bye bye!'],
+        'lives1': ['Only one life left! Getting a bit tight, my friend.', 'Only one life left! I would be sweating.'], 'lives2': ['Ouch! Two lives left.', 'Two lives left. And that was just the start!'],
+        'shanghai': ['Shanghai! Well, would you believe it!'],
+        'leg': ['You win the leg! Now don’t get cocky!', 'That’s the leg! <laugh> You should see their faces.', 'You win the leg! A bit of luck never hurts.'],
+        'match': ['You win! <laugh> And the losers are paying!', 'That’s it! You win! I never saw that coming!', 'Victory! And now, everybody else: please start crying!'],
+        'bust': ['Bust! <laugh> Too greedy!', 'Bust! Maths wasn’t your best subject, was it?', 'Well, that’s a bust! Less is more, you know.', 'Bust! Oh, that’s got to hurt.', 'Too many! Bust! What a pity.'],
+        'n1': ['One.', 'One! Wow. A whole one.', 'One. <laugh> Oh well.'], 'n2': ['Two.', 'Two! Well, it beats one.'], 'n3': ['Three.', 'Three. This is going well.'],
+        'n5': ['Five.', 'Five. The twenty is next door!'], 'n26': ['Twenty-six! The classic!', 'Twenty-six. <laugh> As usual.'],
+        'n100': ['One hundred! Hey, who’s been training you?', 'One hundred! Not bad at all!'], 'n140': ['One hundred and forty! Now you’re scaring me!', 'One hundred and forty! Show-off!'],
+        'n180': ['One hundred and eighty! I can’t believe it!', 'One hundred and eighty! Amazing! Nobody will believe you tomorrow!'],
+        'miss': [
+            'Missed! <laugh> Did you just blink?', 'Oh man! The board is over there!', 'Haha! Missed! That was terrible!', 'Missed! My grandma throws better. And she’s ninety!',
+            'Um, you do know where to throw it, right?', 'Missed! <laugh> That poor wall!', 'Missed! Let’s just say it was the wind.', 'Oh my goodness! What was that?',
+            'Missed! Shall I move the board closer?', 'Oh, great! Another hole in the wall.', 'Missed! <laugh> Sorry, I’m not laughing. Honestly.', 'Missed! Did you leave your glasses in the car?',
+            'Oops! Is the neighbour still alive?', 'Missed! Have a drink, it might help.', 'So, aiming isn’t really your thing, is it?', 'Missed! But hey, your hair looks great!',
+            'Oh dear, oh dear! I won’t tell anyone.', 'Missed! Was that on purpose? Please say yes!', 'Haha! That one nearly landed next door!', 'Missed! Don’t worry, it can’t get any worse. I hope.'],
+        'allmiss': ['Three misses! <laugh> That takes real talent!', 'Three darts, no hits! Can I have your autograph?', 'All three missed! Maybe bowling is more your thing.',
+                    'Three misses! The next round is on you, my friend!', 'Haha! Three misses! The board didn’t feel a thing!'],
+    },
+}
+
+
 def phrases(lang, caller='f'):
     num = {'de': de, 'en': en}[lang]
     cap = lambda s: s[0].upper() + s[1:]
@@ -76,6 +133,9 @@ def phrases(lang, caller='f'):
             out[k] = v
         else:
             out.update({f'{k}#{i}': x for i, x in enumerate(v, 1)})
-    if lang == 'en' and caller == 'm':  # clearer in the Irish voice, whose "treble" sounds like "trouble"
-        out.update({f'T{n}': f'Triple {num(n)}!' for n in range(1, 21)}, D25='Right in the bull!')
+    if caller == 'm':
+        for k, lines in JOKER[lang].items():
+            for old in [x for x in out if x == k or x.startswith(k + '#')]:
+                del out[old]
+            out.update({f'{k}#{i}': x for i, x in enumerate(lines, 1)})
     return out
