@@ -1,12 +1,13 @@
 """Speaks every phrase and checks it with speech recognition. Finished clips are skipped, so it can be run again.
-Run: python3 record.py <models folder> <output folder> <f or m> [part] [parts]   (needs: pip install numpy soundfile soxr sherpa-onnx)"""
+Run: python3 record.py <models folder> <output folder> <f or m> [part] [parts]   (needs: pip install numpy soundfile sherpa-onnx==1.13.8)"""
 import difflib, json, os, re, sys
-import numpy as np, sherpa_onnx as s, soundfile as sf, soxr
+import numpy as np, sherpa_onnx as s, soundfile as sf
 from phrases import de, en, phrases
 
 MODELS, OUT, CALLER = sys.argv[1:4]
 PART, PARTS = (int(x) for x in (sys.argv[4:6] or (0, 1)))
-VOICE, PITCH = {'f': (1, 1), 'm': (5, 1.3)}[CALLER]  # the funny male voice is raised like a cartoon character
+VOICE = {'f': 1, 'm': 6}[CALLER]  # Supertonic: 1 friendly and female, 6 deep and serious
+IRISH = 97  # speaker p245 of the VCTK recordings, a man from Dublin: the male caller in English
 SPEED = 0.88
 
 
@@ -21,13 +22,23 @@ def speaker(threads=1):
     return s.OfflineTts(c)
 
 
+def irish_speaker(threads=1):
+    t = MODELS + '/vits-piper-en_GB-vctk-medium/'
+    c = s.OfflineTtsConfig()
+    c.model.vits.model, c.model.vits.tokens, c.model.vits.data_dir = t + 'en_GB-vctk-medium.onnx', t + 'tokens.txt', t + 'espeak-ng-data'
+    c.model.num_threads = threads
+    return s.OfflineTts(c)
+
+
 def say(tts, text, lang, speed):
+    if CALLER == 'm' and lang == 'en':
+        a = tts.generate(text, sid=IRISH, speed=speed)
+        return trim(np.array(a.samples, dtype=np.float32), a.sample_rate), a.sample_rate
     g = s.GenerationConfig()
-    g.sid, g.speed, g.num_steps, g.extra = VOICE, speed / PITCH, 10, {'lang': lang}
+    g.sid, g.speed, g.num_steps, g.extra = VOICE, speed, 10, {'lang': lang}
     a = tts.generate(text, g)
     x = np.array(a.samples, dtype=np.float32)
-    # Spoken slower, then played faster: that raises the pitch and keeps the pace.
-    return trim(x if PITCH == 1 else soxr.resample(x, a.sample_rate, a.sample_rate / PITCH), a.sample_rate), a.sample_rate
+    return trim(x, a.sample_rate), a.sample_rate
 
 
 def trim(x, sr):
@@ -62,15 +73,16 @@ def likeness(text, heard, lang):
 
 
 if __name__ == '__main__':
-    tts, asr = speaker(), listener()
+    speakers, asr = {'de': speaker()}, listener()
+    speakers['en'] = irish_speaker() if CALLER == 'm' else speakers['de']
     for lang, key, text in [(l, k, t) for l in ('de', 'en') for k, t in phrases(l, CALLER).items()][PART::PARTS]:
         path = f'{OUT}/{lang}/{key.replace("#", "_")}'
         if os.path.exists(path + '.json'):
             continue
         os.makedirs(os.path.dirname(path), exist_ok=True)
         best = None
-        for words, speed in ((text, 1), (text, 0.93), (text.rstrip('.!?') + '!', 1.0), (text, 1.07)):
-            x, sr = say(tts, words, lang, SPEED * speed)
+        for words, speed in ((text, 1), (text, 0.93), (text.rstrip('.!?') + '!', 1.0), (text, 1.07), (text, 0.96), (text, 0.9)):
+            x, sr = say(speakers[lang], words, lang, SPEED * speed)
             heard = hear(asr, x, sr)
             score = likeness(text, heard, lang)
             if best is None or score > best[0]:

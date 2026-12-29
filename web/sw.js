@@ -1,10 +1,10 @@
 // Network first, so updates arrive when online; the saved copy is used offline.
 // Raise the number in CACHE for every update: that is what makes open copies of the app reload.
-const CACHE = 'dart-scoring-19';
+const CACHE = 'dart-scoring-20';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'engine.js', 'board.js', 'store.js', 'lang.js', 'voice.js', 'voice-de-f.bin', 'voice-en-f.bin', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 // The host lets browsers reuse files for a while without asking, which would mix or delay versions.
 // So the app's own files are always checked with the server. The recordings (.bin) are large, so they are only loaded again if they changed.
-// The male voice is not in the list: it is kept once somebody chooses it.
+// The male voices are not in the list: they are kept once somebody chooses them.
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: f.endsWith('.bin') ? 'no-cache' : 'reload' })))));
   self.skipWaiting();
