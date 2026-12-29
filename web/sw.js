@@ -1,11 +1,11 @@
 // Network first, so updates arrive when online; the saved copy is used offline.
 // Raise the number in CACHE for every update: that is what makes open copies of the app reload.
-const CACHE = 'dart-scoring-16';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'engine.js', 'board.js', 'store.js', 'lang.js', 'voice.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'dart-scoring-17';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'engine.js', 'board.js', 'store.js', 'lang.js', 'voice.js', 'voice-de.bin', 'voice-en.bin', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 // The host lets browsers reuse files for a while without asking, which would mix or delay versions.
-// So the app's own files are always checked with the server.
+// So the app's own files are always checked with the server. The recordings (.bin) are large, so they are only loaded again if they changed.
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: f.endsWith('.bin') ? 'no-cache' : 'reload' })))));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => e.waitUntil((async () => {

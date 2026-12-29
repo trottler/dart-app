@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(process.env.PW_ROOT || import.meta.url)('playwright');
 const next = fileURLToPath(new URL('../web', import.meta.url));
 let root = process.argv[2];
-const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', webmanifest: 'application/manifest+json' };
+const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', bin: 'application/octet-stream', webmanifest: 'application/manifest+json' };
 const server = http.createServer((q, s) => {
   const f = path.join(root, new URL(q.url, 'http://x').pathname.replace(/\/$/, '/index.html'));
   if (!fs.existsSync(f)) { s.writeHead(404); return s.end(); }
