@@ -30,6 +30,8 @@ input[type=text]{border:2px solid var(--line);border-radius:8px;background:var(-
 .top h1{font-size:28px;flex:1}
 .top button{background:#ffffff24;color:#fff}
 
+#voice{padding:4px 9px;line-height:0}#voice svg{width:24px;height:24px;fill:currentColor}#voice .wave{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}#voice[aria-pressed=false]{opacity:.75}
+
 /* home */
 .hero{position:relative;overflow:hidden}
 .hero .wrap{min-height:min(46vh,400px);display:flex;flex-direction:column;justify-content:space-between;gap:24px;position:relative}
@@ -99,6 +101,7 @@ input[type=text]{border:2px solid var(--line);border-radius:8px;background:var(-
 
 /* dartboard entry */
 .play .top button{min-height:40px;padding:4px 12px}.play .top h1{font-size:22px;line-height:1}.play .top small{display:block;font:600 13px/1.2 Barlow,system-ui,sans-serif;margin-top:2px}.play .top small::first-letter{text-transform:uppercase}
+@media(max-width:430px){.play .top{gap:4px}.play .top button{padding:4px 8px}.play .top h1{font-size:19px;margin-left:4px}.play .top small{font-size:12px}}
 .brd{min-height:520px}
 .brd>.green{flex:1 0 auto;overflow:visible}
 .brd .now strong{font-size:clamp(64px,13vh,150px)}
@@ -124,7 +127,7 @@ input[type=text]{border:2px solid var(--line);border-radius:8px;background:var(-
 .fin b{font:700 20px/1 var(--num)}.fin b{white-space:nowrap}.aims.full ul{gap:4px}.aims.full li{padding:0 5px;font-size:18px}@media(max-width:699px){.aims.full b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .pad .goal{box-shadow:inset 0 0 0 3px light-dark(#b98a00,#ffd21f)}
 .board .out{opacity:.45}.board .armed:not(.cur){border-color:#ffd21f}.board .armed.cur{border-color:var(--red)}
-@media(max-width:420px){.play.g-clock .top h1{font-size:18px;white-space:nowrap}}
+@media(max-width:430px){.play.g-clock .top h1{font-size:clamp(14px,calc(9vw - 16.5px),18px);white-space:nowrap}}@media(max-width:350px){.play.g-clock .top h1{white-space:normal}}
 .g-killer .board strong{white-space:nowrap}.g-killer .board small{font-size:.4em;letter-spacing:.06em;margin-left:.3em;vertical-align:.3em}
 
 /* results and stats */

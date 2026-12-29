@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test/engine.test.js test/store.test.js test/lang.test.js",
+    "test": "node --test test/engine.test.js test/store.test.js test/lang.test.js test/voice.test.js",
     "start": "npx http-server web -p 8080 -c-1"
   }
 }

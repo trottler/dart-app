@@ -33,6 +33,7 @@ const dart = async (code, pg) => {
       assert.ok(await g.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${n} ${l}: scrolls sideways`);
       assert.deepEqual(await g.evaluate(() => [...document.querySelectorAll('button,.board strong,.fin li,.key div,.st thead th')].filter((e) => e.offsetWidth && e.scrollWidth > e.clientWidth + 1).map((e) => e.innerText)), [], `${n} ${l}: text cut off`);
       if (sel === '.play') {
+        assert.ok(await g.evaluate(() => { const h = document.querySelector('.top h1'); return h.scrollWidth <= h.clientWidth; }), `${n} ${l}: the title runs into the buttons`);
         assert.ok(await g.evaluate(() => document.querySelector('.last').getBoundingClientRect().bottom <= document.querySelector('.pad,.bp').getBoundingClientRect().top + 2 && document.querySelector('#miss').getBoundingClientRect().bottom <= innerHeight + 1), `${n} ${l}: something is hidden`);
         assert.deepEqual(await g.evaluate(() => [...document.querySelectorAll('.board div')].map((e) => { const a = e.getBoundingClientRect(), s = e.querySelector('strong').getBoundingClientRect(); return [Math.round(s.bottom - a.bottom), Math.round(e.querySelector('span').getBoundingClientRect().bottom - s.top)]; }).filter(([low, high]) => low > 0 || (high > 6 && !document.querySelector('.board.four')))), [], `${n} ${l}: a box is too full`);
       }

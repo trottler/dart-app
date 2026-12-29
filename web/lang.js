@@ -37,6 +37,10 @@ const DE = {
   Finish: 'Finish', Bull: 'Bull', bust: 'überworfen', 'Bust. ': 'Überworfen. ', '{name} won leg {n}': '{name} gewinnt Leg {n}', '{n} points': '{n} Punkte', 'legs won': 'Legs gewonnen', Pts: 'Pkt',
   'Back to home': 'Zur Startseite', 'leg {n}, first to {m}': 'Leg {n}, bis {m}', Edit: 'Ändern', 'Edit players in this match': 'Spieler in diesem Spiel ändern', Keys: 'Tasten', Board: 'Scheibe',
   '{name} to throw, {n}': '{name} wirft, {n}', '{dart} removed': '{dart} zurückgenommen', 'one mark': 'ein Treffer', 'two marks': 'zwei Treffer', closed: 'geschlossen',
+  // Spoken scores
+  'Announce scores': 'Punkte ansagen', 'Announcements on': 'Ansage an', Bust: 'Überworfen', 'No score': 'Keine Punkte', 'No hit': 'Kein Treffer', 'Throw again': 'Noch einmal werfen',
+  '1 hit': 'Ein Treffer', '{n} hits': '{n} Treffer', '1 point': 'Ein Punkt', '1 life': 'ein Leben', '{n} lives': '{n} Leben', '{n} left': 'noch {n}',
+  '{name} is back to 0': '{name} fällt auf 0', '{name} has {n} left': '{name} hat noch {n}', '{name} is out': '{name} ist raus', '{name} is a killer': '{name} ist Killer',
   // Result
   '{name} wins': '{name} gewinnt', '{name} finished': '{name} ist fertig', Rematch: 'Revanche', 'Wrong last dart? Undo it': 'Letzter Dart falsch? Zurücknehmen',
   'Remove a player from this match': 'Spieler aus diesem Spiel entfernen', 'Delete this match': 'Dieses Spiel löschen',
